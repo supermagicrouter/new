@@ -1,0 +1,64 @@
+edition: 3.0.0
+name: happyhorse-studio
+access: default
+
+# 阿里云函数计算 FC 3.0 部署配置
+# 部署：s deploy
+# 调用日志：s logs --tail
+# 删除资源：s remove
+
+vars:
+  region: cn-hangzhou   # 建议选 DashScope 同地域：cn-hangzhou / cn-beijing / cn-shanghai
+
+resources:
+  happyhorse:
+    component: fc3
+    props:
+      region: ${vars.region}
+      functionName: happyhorse-studio
+      description: HappyHorse Studio · 一站式 AI 创作平台后端代理
+      runtime: nodejs18
+      cpu: 0.5
+      memorySize: 512
+      diskSize: 512
+      timeout: 600         # 视频任务最长 10 分钟
+      handler: index.handler   # web 函数实际由 customRuntimeConfig 覆盖
+      code: ./
+      environmentVariables:
+        DASHSCOPE_API_KEY: ${env(DASHSCOPE_API_KEY)}
+        PORT: '9000'
+        NODE_ENV: production
+      # Web 函数：跑一个监听 9000 端口的 HTTP 服务
+      customRuntimeConfig:
+        command:
+          - node
+        args:
+          - server.js
+        port: 9000
+      logConfig:
+        enableRequestMetrics: true
+        enableInstanceMetrics: true
+      triggers:
+        - triggerName: http-trigger
+          triggerType: http
+          triggerConfig:
+            authType: anonymous
+            methods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - HEAD
+              - OPTIONS
+      # 自定义域名（可选，先用 FC 默认域名，备案完再加）
+      # customDomains:
+      #   - domainName: studio.your-domain.com
+      #     protocol: HTTP,HTTPS
+      #     certConfig:
+      #       certName: your-cert
+      #       certificate: ${file('./cert.pem')}
+      #       privateKey: ${file('./key.pem')}
+      #     routeConfig:
+      #       routes:
+      #         - path: /*
+      #           methods: [GET, POST, PUT, DELETE, HEAD, OPTIONS]

@@ -1,0 +1,25 @@
+{
+  "name": "happyhorse-studio",
+  "version": "1.0.0",
+  "description": "一站式 AI 创作平台 · 接入阿里云百炼（Qwen / Wanxiang）",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "local": "node server.js",
+    "local:dev": "node --watch server.js",
+    "local:sandbox": "SANDBOX=1 node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "@alicloud/pop-core": "^1.7.13",
+    "@neondatabase/serverless": "^0.9.5",
+    "stripe": "^16.12.0"
+  },
+  "devDependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

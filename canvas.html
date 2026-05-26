@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HappyHorse Board · 一站式 AI 创作画板</title>
+<style>
+  :root {
+    --bg-0: #0b0b0f;
+    --bg-1: #131319;
+    --bg-2: #1c1c25;
+    --bg-3: #262631;
+    --line: #2a2a36;
+    --line-2: #383848;
+    --text-0: #f5f5f7;
+    --text-1: #a8a8b3;
+    --text-2: #6e6e7d;
+    --accent: #ff5d8f;
+    --accent-2: #b794f6;
+    --cyan: #25d4c8;
+    --purple: #8b5cf6;
+    --orange: #f59e0b;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg-0);
+    color: var(--text-0);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  button { font-family: inherit; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+    grid-template-areas:
+      "side topbar"
+      "side stage";
+  }
+
+  /* ============ 顶栏 ============ */
+  .topbar {
+    grid-area: topbar;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(11, 11, 15, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 50;
+    gap: 12px;
+  }
+  .board-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-0);
+  }
+  .board-pill:hover { background: var(--bg-2); }
+  .board-pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .crumb { color: var(--text-2); font-size: 12px; }
+  .topbar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-1);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { background: var(--bg-2); color: var(--text-0); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .pill-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--text-0);
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill-btn:hover { background: var(--bg-3); }
+  .pill-btn.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none;
+    color: white;
+    font-weight: 500;
+  }
+  .pill-btn.primary:hover { opacity: 0.92; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: white;
+    cursor: pointer;
+  }
+
+  /* ============ 侧栏 ============ */
+  .sidebar {
+    grid-area: side;
+    background: var(--bg-1);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 0;
+    z-index: 50;
+  }
+  .logo {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .side-item {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-2);
+    cursor: pointer;
+    margin-bottom: 4px;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .side-item:hover { background: var(--bg-2); color: var(--text-0); }
+  .side-item.active { background: var(--bg-2); color: var(--accent); }
+  .side-item svg { width: 20px; height: 20px; }
+  .side-item .tip {
+    position: absolute;
+    left: 52px;
+    background: var(--bg-3);
+    color: var(--text-0);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    border: 1px solid var(--line);
+    z-index: 100;
+  }
+  .side-item:hover .tip { opacity: 1; }
+  .side-divider { width: 24px; height: 1px; background: var(--line); margin: 8px 0; }
+
+  /* ============ 画布 ============ */
+  .stage {
+    grid-area: stage;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-0);
+    cursor: grab;
+  }
+  .stage.panning { cursor: grabbing; }
+  .stage.grabbing { cursor: grabbing; }
+
+  .canvas-bg {
+    position: absolute;
+    inset: 0;
+    background-color: var(--bg-0);
+    background-image:
+      radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  .canvas {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  /* ============ 卡片 ============ */
+  .card {
+    position: absolute;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: grab;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  }
+  .card:hover {
+    border-color: var(--line-2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  }
+  .card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(255, 93, 143, 0.25), 0 8px 32px rgba(0, 0, 0, 0.55);
+  }
+  .card.dragging { cursor: grabbing; opacity: 0.95; }
+  .card .media {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--bg-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    pointer-events: none;
+  }
+  .card .media.square { aspect-ratio: 1 / 1; }
+  .card .media.portrait { aspect-ratio: 9 / 16; }
+  .card .media .placeholder {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, var(--c1, #ff5d8f), var(--c2, #b794f6));
+    position: relative;
+  }
+  .card .media .placeholder::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 30% 40%, rgba(255,255,255,0.3), transparent 60%),
+      radial-gradient(circle at 70% 70%, rgba(0,0,0,0.2), transparent 60%);
+  }
+  .card .media .play-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    pointer-events: none;
+  }
+  .card .media .play-btn svg { width: 18px; height: 18px; }
+  .card .media .badge {
+    position: absolute;
+    top: 8px; left: 8px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    color: white;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .card .media .badge .pip {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+  }
+  .card .media.loading::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .card .media .loading-text {
+    color: white; font-size: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    z-index: 1;
+  }
+  .card .info {
+    padding: 10px 12px;
+    pointer-events: none;
+  }
+  .card .info .prompt {
+    font-size: 12px;
+    color: var(--text-0);
+    line-height: 1.5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-bottom: 6px;
+  }
+  .card .info .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    color: var(--text-2);
+  }
+  .card .info .meta .model {
+    font-family: 'SF Mono', Menlo, monospace;
+  }
+  .card .actions {
+    position: absolute;
+    top: 8px; right: 8px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .card:hover .actions { opacity: 1; }
+  .card .action {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    color: white;
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card .action svg { width: 12px; height: 12px; }
+  .card .action:hover { background: rgba(255, 93, 143, 0.85); }
+
+  /* 文字消息卡 */
+  .card.chat-card .media { display: none; }
+  .card.chat-card { padding: 14px 16px; min-width: 280px; max-width: 360px; }
+  .card.chat-card .info { padding: 0; }
+  .card.chat-card .role {
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .card.chat-card .text {
+    font-size: 13px;
+    color: var(--text-0);
+    line-height: 1.6;
+    -webkit-line-clamp: 6;
+  }
+
+  /* 连线 */
+  .links-svg {
+    position: absolute;
+    top: 0; left: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* ============ 创作仪表盘 ============ */
+  .composer {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(720px, calc(100vw - 100px));
+    background: rgba(28, 28, 37, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--line-2);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.04);
+    z-index: 30;
+  }
+
+  .mode-row {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mode-row::-webkit-scrollbar { display: none; }
+  .mode-tab {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+  .mode-tab:hover { color: var(--text-0); }
+  .mode-tab.active {
+    background: var(--bg-3);
+    color: var(--text-0);
+    border-color: var(--line-2);
+  }
+  .mode-tab svg { width: 13px; height: 13px; }
+
+  .prompt-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .prompt-attachments {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .att-btn {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    color: var(--text-1);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .att-btn:hover { background: var(--line); color: var(--text-0); }
+  .att-btn svg { width: 16px; height: 16px; }
+  .att-btn.has-file {
+    background: rgba(255, 93, 143, 0.15);
+    color: var(--accent);
+    border-color: rgba(255, 93, 143, 0.3);
+  }
+
+  .prompt-input {
+    flex: 1;
+    min-height: 36px;
+    max-height: 140px;
+    padding: 8px 12px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text-0);
+    font-size: 14px;
+    resize: none;
+    font-family: inherit;
+    outline: none;
+    line-height: 1.4;
+    user-select: text;
+    transition: border-color 0.15s;
+  }
+  .prompt-input:focus { border-color: var(--accent); }
+  .prompt-input::placeholder { color: var(--text-2); }
+
+  .gen-btn {
+    width: 40px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(255, 93, 143, 0.35);
+  }
+  .gen-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255, 93, 143, 0.45); }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .gen-btn svg { width: 16px; height: 16px; }
+
+  .options-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .opt {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    color: var(--text-1);
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .opt:hover { background: var(--line); color: var(--text-0); }
+  .opt .opt-label { color: var(--text-2); }
+  .opt .opt-value { color: var(--text-0); font-weight: 500; }
+  .opt svg { width: 11px; height: 11px; opacity: 0.6; }
+
+  .file-preview {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 6px 8px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .file-preview.show { display: inline-flex; }
+  .file-preview img {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  .file-preview .name {
+    font-size: 12px;
+    color: var(--text-0);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .file-preview .remove {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--line);
+    color: var(--text-1);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  /* ============ 缩放控制 ============ */
+  .zoom-controls {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(28, 28, 37, 0.92);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    padding: 4px;
+    z-index: 25;
+  }
+  .zoom-btn {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-1);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .zoom-btn:hover { background: var(--bg-3); color: var(--text-0); }
+  .zoom-btn svg { width: 14px; height: 14px; }
+  .zoom-display {
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--text-2);
+    font-family: 'SF Mono', monospace;
+  }
+
+  /* ============ 库面板 ============ */
+  .library-panel {
+    position: absolute;
+    left: 60px;
+    top: 48px;
+    bottom: 0;
+    width: 280px;
+    background: rgba(19, 19, 25, 0.96);
+    backdrop-filter: blur(20px);
+    border-right: 1px solid var(--line);
+    padding: 20px;
+    transform: translateX(-100%);
+    transition: transform 0.25s;
+    z-index: 40;
+    overflow-y: auto;
+  }
+  .library-panel.show { transform: translateX(0); }
+  .library-panel h3 {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .library-panel .sub {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-bottom: 16px;
+  }
+  .board-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 4px;
+  }
+  .board-item:hover { background: var(--bg-2); }
+  .board-item.active { background: rgba(255, 93, 143, 0.1); }
+  .board-item .thumb {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--c1, #ff5d8f), var(--c2, #b794f6));
+  }
+  .board-item .name { font-size: 13px; color: var(--text-0); }
+  .board-item .count { font-size: 11px; color: var(--text-2); }
+
+  /* ============ 详情抽屉 ============ */
+  .detail-drawer {
+    position: absolute;
+    right: 0;
+    top: 48px;
+    bottom: 0;
+    width: 380px;
+    background: rgba(19, 19, 25, 0.98);
+    backdrop-filter: blur(20px);
+    border-left: 1px solid var(--line);
+    padding: 24px;
+    transform: translateX(100%);
+    transition: transform 0.25s;
+    z-index: 40;
+    overflow-y: auto;
+  }
+  .detail-drawer.show { transform: translateX(0); }
+  .detail-drawer h3 {
+    font-size: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .detail-drawer h3 .close {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-2);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .detail-drawer h3 .close:hover { background: var(--bg-2); color: var(--text-0); }
+  .detail-preview {
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .detail-row {
+    margin-bottom: 14px;
+  }
+  .detail-row .label {
+    font-size: 11px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .detail-row .value {
+    font-size: 13px;
+    color: var(--text-0);
+    line-height: 1.5;
+  }
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .detail-actions button {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--text-0);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .detail-actions button:hover { background: var(--bg-3); }
+  .detail-actions button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none;
+    color: white;
+  }
+
+  /* ============ 弹窗 / Toast ============ */
+  .toast {
+    position: fixed;
+    top: 60px; left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--bg-3);
+    border: 1px solid var(--line-2);
+    color: var(--text-0);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 微提示泡 */
+  .hint-bubble {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* ============ 引导 ============ */
+  .empty-hint {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: var(--text-2);
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .empty-hint .icon {
+    width: 64px; height: 64px;
+    margin: 0 auto 16px;
+    opacity: 0.4;
+  }
+  .empty-hint h2 {
+    font-size: 22px; font-weight: 600;
+    color: var(--text-0); margin-bottom: 6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .empty-hint p { font-size: 13px; line-height: 1.6; }
+
+  /* 选项菜单 */
+  .menu {
+    position: absolute;
+    background: var(--bg-2);
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    min-width: 180px;
+    display: none;
+  }
+  .menu.show { display: block; }
+  .menu-item {
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-0);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .menu-item:hover { background: var(--bg-3); }
+  .menu-item.checked { color: var(--accent); }
+  .menu-item .check {
+    width: 14px; height: 14px;
+    margin-left: auto;
+    color: var(--accent);
+  }
+
+  .typing-dots { display: inline-flex; gap: 3px; }
+  .typing-dots span {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: white;
+    animation: bounce 1.3s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-3px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <button class="icon-btn" onclick="toggleLibrary()" title="切换画板库">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="board-pill">
+      <span class="dot"></span>
+      <span id="board-name">夏日海滩广告</span>
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <span class="crumb" id="card-count">0 个生成</span>
+    <div class="right">
+      <button class="pill-btn" id="api-status" onclick="checkBackend(true)" title="点击重新检测后端">
+        <span id="api-status-dot" style="width:6px;height:6px;border-radius:50%;background:var(--text-2);"></span>
+        <span id="api-status-text">检测中…</span>
+      </button>
+      <button class="pill-btn">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        历史
+      </button>
+      <button class="pill-btn primary">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        分享
+      </button>
+      <div class="avatar">S</div>
+    </div>
+  </header>
+
+  <!-- 侧栏 -->
+  <aside class="sidebar">
+    <div class="logo">HH</div>
+    <div class="side-item active" title="画板">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 9h16M9 4v16"/></svg>
+      <span class="tip">画板</span>
+    </div>
+    <div class="side-item" onclick="toggleLibrary()">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6z M8 8h8M8 12h8M8 16h5"/></svg>
+      <span class="tip">作品库</span>
+    </div>
+    <div class="side-item" onclick="showToast('模型管理：已对接 Qwen / Wanxiang / HappyHorse')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      <span class="tip">模型</span>
+    </div>
+    <div class="side-item" onclick="showToast('模板中心：120+ 行业模板')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+      <span class="tip">模板</span>
+    </div>
+    <div class="side-divider"></div>
+    <div class="side-item" onclick="showToast('设置')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <span class="tip">设置</span>
+    </div>
+  </aside>
+
+  <!-- 画布舞台 -->
+  <div class="stage" id="stage">
+    <div class="canvas-bg" id="canvas-bg"></div>
+    <div class="canvas" id="canvas">
+      <svg class="links-svg" id="links-svg"></svg>
+    </div>
+
+    <!-- 空状态引导（在没卡片时显示） -->
+    <div class="empty-hint" id="empty-hint" style="display: none;">
+      <svg class="icon" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+      <h2>开始你的创作画板</h2>
+      <p>下方仪表盘任意输入想法<br/>AI 会把生成结果作为卡片摆到画布上</p>
+    </div>
+
+    <!-- 创作仪表盘 -->
+    <div class="composer" id="composer">
+      <div class="mode-row" id="mode-row">
+        <!-- 由 JS 渲染 -->
+      </div>
+
+      <div class="file-preview" id="file-preview">
+        <img id="file-thumb" src="" alt="" />
+        <span class="name" id="file-name"></span>
+        <button class="remove" onclick="clearFile()">✕</button>
+      </div>
+
+      <div class="prompt-row">
+        <div class="prompt-attachments">
+          <button class="att-btn" id="att-image" onclick="document.getElementById('file-input').click()" title="上传图片">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </button>
+          <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="handleFile(event)" />
+        </div>
+        <textarea
+          class="prompt-input"
+          id="prompt-input"
+          placeholder="描述你想要的画面…按 ⏎ 生成，⇧⏎ 换行"
+          rows="1"
+        ></textarea>
+        <button class="gen-btn" id="gen-btn" onclick="generate()">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </button>
+      </div>
+
+      <div class="options-row" id="options-row">
+        <!-- 由 JS 渲染选项 -->
+      </div>
+    </div>
+
+    <!-- 缩放控制 -->
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoom(0.2)" title="放大">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+      </button>
+      <div class="zoom-display" id="zoom-display">100%</div>
+      <button class="zoom-btn" onclick="zoom(-0.2)" title="缩小">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 12H6"/></svg>
+      </button>
+      <button class="zoom-btn" onclick="resetView()" title="居中">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4l5 5m11-5l-5 5m5 6l-5-5M9 15l-5 5"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5M20 4h-5v5M20 20h-5v-5M4 20h5v-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 库面板 -->
+    <div class="library-panel" id="library-panel">
+      <h3>我的画板</h3>
+      <p class="sub">所有创作按主题归类</p>
+      <div class="board-item active" style="--c1: #ff5d8f; --c2: #b794f6;">
+        <div class="thumb"></div>
+        <div>
+          <div class="name">夏日海滩广告</div>
+          <div class="count" id="lib-count">0 个生成</div>
+        </div>
+      </div>
+      <div class="board-item" style="--c1: #25d4c8; --c2: #8b5cf6;">
+        <div class="thumb"></div>
+        <div>
+          <div class="name">数字人讲解</div>
+          <div class="count">12 个</div>
+        </div>
+      </div>
+      <div class="board-item" style="--c1: #f59e0b; --c2: #ef4444;">
+        <div class="thumb"></div>
+        <div>
+          <div class="name">电商素材批量</div>
+          <div class="count">38 个</div>
+        </div>
+      </div>
+      <div class="board-item" style="--c1: #10b981; --c2: #25d4c8;">
+        <div class="thumb"></div>
+        <div>
+          <div class="name">短视频脚本工作流</div>
+          <div class="count">7 个</div>
+        </div>
+      </div>
+      <button class="pill-btn" style="width: 100%; justify-content: center; margin-top: 12px;" onclick="showToast('新建画板')">
+        + 新建画板
+      </button>
+    </div>
+
+    <!-- 详情抽屉 -->
+    <div class="detail-drawer" id="detail-drawer">
+      <h3>
+        <span>详情</span>
+        <button class="close" onclick="closeDetail()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </h3>
+      <div class="detail-preview" id="detail-preview"></div>
+      <div class="detail-row">
+        <div class="label">提示词</div>
+        <div class="value" id="detail-prompt"></div>
+      </div>
+      <div class="detail-row">
+        <div class="label">模型</div>
+        <div class="value" id="detail-model" style="font-family: 'SF Mono', monospace; font-size: 12px;"></div>
+      </div>
+      <div class="detail-row">
+        <div class="label">参数</div>
+        <div class="value" id="detail-params" style="font-size: 12px; color: var(--text-1);"></div>
+      </div>
+      <div class="detail-row">
+        <div class="label">生成时间</div>
+        <div class="value" id="detail-time"></div>
+      </div>
+      <div class="detail-actions">
+        <button onclick="remixCard()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          重做
+        </button>
+        <button onclick="extendCard()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          延展
+        </button>
+        <button onclick="downloadCard()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          下载
+        </button>
+        <button class="primary" onclick="useAsInput()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          作为下次输入
+        </button>
+      </div>
+    </div>
+
+    <!-- 选项菜单（动态弹出） -->
+    <div class="menu" id="opt-menu"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//   模式配置 —— 每个模式对应不同的阿里模型 + 选项
+// ============================================================
+const MODES = {
+  text2video: {
+    name: '文生视频',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>',
+    model: 'wanx2.1-t2v-turbo',
+    apiEndpoint: '/api/text2video',
+    apiModel: 'wanx2.1-t2v-turbo',
+    placeholder: '描述视频画面…如「夏日海滩，海浪拍岸，电影质感」',
+    needsImage: false,
+    options: [
+      { key: 'duration', label: '时长', value: '5秒', choices: ['5秒', '10秒', '15秒'] },
+      { key: 'ratio',    label: '画幅', value: '16:9', choices: ['16:9', '9:16', '1:1'] },
+      { key: 'style',    label: '风格', value: '电影级', choices: ['电影级', '动漫', '写实', '赛博朋克'] },
+    ],
+    delay: 3500,
+  },
+  img2video: {
+    name: '图生视频',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7"/>',
+    model: 'wanx2.1-i2v-turbo',
+    apiEndpoint: '/api/image2video',
+    apiModel: 'wanx2.1-i2v-turbo',
+    placeholder: '描述图中元素如何运动…',
+    needsImage: true,
+    options: [
+      { key: 'duration', label: '时长', value: '5秒', choices: ['5秒', '10秒'] },
+      { key: 'motion',   label: '幅度', value: '适中', choices: ['轻微', '适中', '剧烈'] },
+    ],
+    delay: 3500,
+  },
+  image: {
+    name: '文生图',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>',
+    model: 'wanx2.1-t2i-turbo',
+    apiEndpoint: '/api/image',
+    apiModel: 'wanx2.1-t2i-turbo',
+    placeholder: '描述图像内容、风格、构图…',
+    needsImage: false,
+    options: [
+      { key: 'ratio',   label: '比例', value: '1:1', choices: ['1:1', '16:9', '9:16', '4:3'] },
+      { key: 'style',   label: '风格', value: '写实', choices: ['写实', '动漫', '油画', '3D', '赛博朋克'] },
+      { key: 'quality', label: '清晰度', value: '2K', choices: ['标准', '2K', '4K'] },
+      { key: 'count',   label: '数量', value: '1张', choices: ['1张', '2张', '4张'] },
+    ],
+    delay: 1800,
+  },
+  chat: {
+    name: '对话',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>',
+    model: 'qwen-max',
+    apiEndpoint: '/api/chat',
+    apiModel: 'qwen-max',
+    placeholder: '问点什么…通义千问会帮你写文案、解图、写代码',
+    needsImage: false,
+    options: [
+      { key: 'model', label: '模型', value: 'qwen-max', choices: ['qwen-max', 'qwen-plus', 'qwen-vl-plus'] },
+      { key: 'temperature', label: '温度', value: '0.7', choices: ['0.3', '0.7', '1.0'] },
+    ],
+    delay: 1500,
+  },
+  digital: {
+    name: '数字人',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>',
+    model: 'wanx2.1-i2v-turbo',
+    apiEndpoint: null, // 阿里数字人无开放端点，前端走 Demo
+    apiModel: 'wanx2.1-i2v-turbo',
+    placeholder: '输入数字人要讲的文案…',
+    needsImage: false,
+    options: [
+      { key: 'avatar',   label: '形象', value: '商务女', choices: ['商务女', '商务男', '亲和女', '主持男'] },
+      { key: 'voice',    label: '音色', value: '温柔', choices: ['温柔', '活力', '沉稳', '磁性'] },
+      { key: 'language', label: '语言', value: '中文', choices: ['中文', '英文', '日文', '韩文'] },
+    ],
+    delay: 3000,
+  },
+  photoanim: {
+    name: '照片活化',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+    model: 'wanx2.1-i2v-turbo',
+    apiEndpoint: '/api/image2video',
+    apiModel: 'wanx2.1-i2v-turbo',
+    placeholder: '让照片说什么…',
+    needsImage: true,
+    options: [
+      { key: 'emotion', label: '情绪', value: '自然', choices: ['自然', '微笑', '激情', '幽默'] },
+      { key: 'voice',   label: '音色', value: '克隆原音', choices: ['克隆原音', '女声-温柔', '男声-沉稳'] },
+    ],
+    delay: 3000,
+  },
+  ecom: {
+    name: '电商素材',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>',
+    model: 'wanx2.1-t2i-turbo',
+    apiEndpoint: '/api/image',
+    apiModel: 'wanx2.1-t2i-turbo',
+    placeholder: '描述场景：背景、模特、构图…',
+    needsImage: true,
+    options: [
+      { key: 'task',  label: '任务', value: '换背景', choices: ['换背景', 'AI模特', '营销海报', '产品摆拍'] },
+      { key: 'count', label: '数量', value: '4张',   choices: ['4张', '8张', '16张'] },
+    ],
+    delay: 2200,
+  },
+};
+
+// ============================================================
+//   后端连接 + 真实 API 调用层
+// ============================================================
+const backend = {
+  online: false,        // /api/health 通过则为 true
+  apiKeyConfigured: false,
+  baseUrl: '',          // 同源默认空字符串
+};
+
+async function checkBackend(showFeedback = false) {
+  setStatus('checking');
+  try {
+    const r = await fetch(backend.baseUrl + '/api/health', { cache: 'no-store' });
+    if (!r.ok) throw new Error('not ok');
+    const data = await r.json();
+    backend.online = true;
+    backend.apiKeyConfigured = !!data.apiKeyConfigured;
+    if (data.apiKeyConfigured) {
+      setStatus('connected', '已接入 DashScope');
+      if (showFeedback) showToast('已连接到阿里云 DashScope ✓');
+    } else {
+      setStatus('warn', '未配 API Key');
+      if (showFeedback) showToast('后端运行中，但未配置 DASHSCOPE_API_KEY');
+    }
+  } catch (e) {
+    backend.online = false;
+    backend.apiKeyConfigured = false;
+    setStatus('demo', 'Demo 模式');
+    if (showFeedback) showToast('未检测到后端（直接打开 HTML 时正常）·走 Demo 模式');
+  }
+}
+
+function setStatus(kind, text) {
+  const dot = document.getElementById('api-status-dot');
+  const txt = document.getElementById('api-status-text');
+  if (!dot || !txt) return;
+  const colors = {
+    checking:  ['#6e6e7d', '检测中…'],
+    connected: ['#10b981', text || '已连接'],
+    warn:      ['#f59e0b', text || '后端就绪，未配 Key'],
+    demo:      ['#6e6e7d', text || 'Demo 模式'],
+    error:     ['#ef4444', text || '错误'],
+  };
+  const [c, defaultText] = colors[kind] || colors.checking;
+  dot.style.background = c;
+  txt.textContent = text || defaultText;
+}
+
+// 把 dataURL（File 读出来的）转回 Blob 并通过后端上传到公网（OSS）
+// 这里仅给一个占位接口，真实环境需要在 server.js 加 /api/upload
+async function uploadFileForPublicUrl(dataUrl) {
+  // 简化：把 dataURL 直接当成 image_url 传给后端，由后端中转
+  // 真实环境：先 POST /api/upload 拿到 OSS 公网 URL
+  return dataUrl;
+}
+
+// 异步任务轮询
+async function pollTask(taskId, onProgress) {
+  for (let i = 0; i < 120; i++) { // 最多 4 分钟
+    await new Promise(r => setTimeout(r, 2000));
+    const r = await fetch(`${backend.baseUrl}/api/task/${taskId}`);
+    const data = await r.json();
+    const out = data.output || {};
+    if (onProgress) onProgress(out);
+    if (out.task_status === 'SUCCEEDED') return out;
+    if (out.task_status === 'FAILED' || out.task_status === 'UNKNOWN') {
+      throw new Error(out.message || '任务失败');
+    }
+  }
+  throw new Error('任务超时');
+}
+
+// 通用调用
+async function callApi(endpoint, body) {
+  const r = await fetch(backend.baseUrl + endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${r.status}`);
+  }
+  return r.json();
+}
+
+// 真实生成入口（按模式分发）
+async function runRealGeneration(mode, prompt, params, attachedFile, card) {
+  const m = MODES[mode];
+
+  if (mode === 'chat') {
+    const data = await callApi('/api/chat', {
+      model: params.model || m.apiModel,
+      messages: [{ role: 'user', content: prompt }],
+      stream: false,
+    });
+    const reply = data.choices?.[0]?.message?.content || '（无回复）';
+    return { text: reply };
+  }
+
+  if (mode === 'image' || mode === 'ecom') {
+    const sizeMap = { '1:1': '1024*1024', '16:9': '1280*720', '9:16': '720*1280', '4:3': '1024*768' };
+    const cnt = parseInt((params.count || '1张')) || 1;
+    const data = await callApi('/api/image', {
+      model: m.apiModel,
+      prompt,
+      size: sizeMap[params.ratio] || '1024*1024',
+      n: cnt,
+    });
+    const taskId = data.output?.task_id;
+    if (!taskId) throw new Error('未拿到 task_id');
+    const out = await pollTask(taskId);
+    const url = out.results?.[0]?.url;
+    return { mediaUrl: url, allUrls: out.results?.map(r => r.url) || [] };
+  }
+
+  if (mode === 'text2video') {
+    const sizeMap = { '16:9': '1280*720', '9:16': '720*1280', '1:1': '960*960' };
+    const data = await callApi('/api/text2video', {
+      model: m.apiModel,
+      prompt,
+      size: sizeMap[params.ratio] || '1280*720',
+      duration: parseInt(params.duration) || 5,
+    });
+    const taskId = data.output?.task_id;
+    if (!taskId) throw new Error('未拿到 task_id');
+    const out = await pollTask(taskId);
+    return { mediaUrl: out.video_url || out.results?.[0]?.url };
+  }
+
+  if (mode === 'img2video' || mode === 'photoanim') {
+    if (!attachedFile?.src) throw new Error('需要上传图片');
+    const imgUrl = await uploadFileForPublicUrl(attachedFile.src);
+    const data = await callApi('/api/image2video', {
+      model: m.apiModel,
+      prompt: prompt || '',
+      img_url: imgUrl,
+      duration: parseInt(params.duration) || 5,
+    });
+    const taskId = data.output?.task_id;
+    if (!taskId) throw new Error('未拿到 task_id');
+    const out = await pollTask(taskId);
+    return { mediaUrl: out.video_url || out.results?.[0]?.url };
+  }
+
+  // digital 等暂无开放端点的，强制走 Demo
+  throw new Error('NO_API_FOR_MODE');
+}
+
+// ============================================================
+//   状态
+// ============================================================
+const state = {
+  mode: 'text2video',
+  cards: [],
+  selectedCardId: null,
+  attachedFile: null,
+  view: { x: 0, y: 0, scale: 1 },
+  cardCounter: 0,
+  nextCardX: -180,
+  nextCardY: -260,
+};
+
+// ============================================================
+//   初始化模式条 + 选项
+// ============================================================
+function renderModes() {
+  const row = document.getElementById('mode-row');
+  row.innerHTML = Object.entries(MODES).map(([key, m]) => `
+    <button class="mode-tab ${key === state.mode ? 'active' : ''}" data-mode="${key}" onclick="switchMode('${key}')">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${m.icon}</svg>
+      <span>${m.name}</span>
+    </button>
+  `).join('');
+}
+
+function switchMode(key) {
+  state.mode = key;
+  renderModes();
+  renderOptions();
+  const m = MODES[key];
+  document.getElementById('prompt-input').placeholder = m.placeholder;
+  // 图片上传按钮显隐
+  const att = document.getElementById('att-image');
+  att.style.display = m.needsImage || key === 'chat' ? 'flex' : 'flex'; // 始终可上传
+  att.style.opacity = m.needsImage ? '1' : '0.6';
+  att.title = m.needsImage ? '上传图片（必需）' : '上传图片（可选）';
+  showToast(`已切换到「${m.name}」 · ${m.model}`);
+}
+
+function renderOptions() {
+  const m = MODES[state.mode];
+  const row = document.getElementById('options-row');
+  row.innerHTML = m.options.map((o, i) => `
+    <div class="opt" onclick="openOptMenu(event, ${i})" data-idx="${i}">
+      <span class="opt-label">${o.label}</span>
+      <span class="opt-value">${o.value}</span>
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+  `).join('') + `
+    <div class="opt" style="margin-left: auto; color: var(--text-2);">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      <span class="opt-label">${m.model}</span>
+    </div>
+  `;
+}
+
+function openOptMenu(e, idx) {
+  e.stopPropagation();
+  const m = MODES[state.mode];
+  const opt = m.options[idx];
+  const menu = document.getElementById('opt-menu');
+  menu.innerHTML = opt.choices.map(c => `
+    <div class="menu-item ${c === opt.value ? 'checked' : ''}" onclick="selectOpt(${idx}, '${c}')">
+      ${c}
+      ${c === opt.value ? '<svg class="check" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+    </div>
+  `).join('');
+  const rect = e.currentTarget.getBoundingClientRect();
+  menu.style.left = rect.left + 'px';
+  menu.style.bottom = (window.innerHeight - rect.top + 8) + 'px';
+  menu.style.top = 'auto';
+  menu.classList.add('show');
+}
+
+function selectOpt(idx, val) {
+  MODES[state.mode].options[idx].value = val;
+  document.getElementById('opt-menu').classList.remove('show');
+  renderOptions();
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.opt') && !e.target.closest('.menu')) {
+    document.getElementById('opt-menu').classList.remove('show');
+  }
+});
+
+// ============================================================
+//   文件上传
+// ============================================================
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    state.attachedFile = { name: file.name, src: ev.target.result };
+    document.getElementById('file-thumb').src = ev.target.result;
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-preview').classList.add('show');
+    document.getElementById('att-image').classList.add('has-file');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearFile() {
+  state.attachedFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-preview').classList.remove('show');
+  document.getElementById('att-image').classList.remove('has-file');
+}
+
+// ============================================================
+//   画布交互：平移 + 缩放
+// ============================================================
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('canvas');
+const canvasBg = document.getElementById('canvas-bg');
+
+function applyView() {
+  canvas.style.transform = `translate(${state.view.x}px, ${state.view.y}px) scale(${state.view.scale})`;
+  // 网格背景跟随平移（缩放保持视觉密度）
+  const gridSize = 24 * state.view.scale;
+  canvasBg.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+  canvasBg.style.backgroundPosition = `${state.view.x}px ${state.view.y}px`;
+  document.getElementById('zoom-display').textContent = Math.round(state.view.scale * 100) + '%';
+}
+
+function zoom(delta, cx, cy) {
+  const oldScale = state.view.scale;
+  const newScale = Math.max(0.2, Math.min(3, oldScale + delta));
+  if (newScale === oldScale) return;
+  if (cx === undefined) {
+    cx = stage.clientWidth / 2;
+    cy = stage.clientHeight / 2;
+  }
+  // 以 (cx, cy) 为中心缩放：保持该点世界坐标不变
+  const stageRect = stage.getBoundingClientRect();
+  const px = cx - stageRect.left - stage.clientWidth / 2;
+  const py = cy - stageRect.top - stage.clientHeight / 2;
+  state.view.x = px - (px - state.view.x) * (newScale / oldScale);
+  state.view.y = py - (py - state.view.y) * (newScale / oldScale);
+  state.view.scale = newScale;
+  applyView();
+}
+
+function resetView() {
+  state.view = { x: 0, y: 0, scale: 1 };
+  applyView();
+}
+
+// 滚轮缩放（按住 Ctrl/Cmd）或上下平移
+stage.addEventListener('wheel', (e) => {
+  if (e.target.closest('.composer') || e.target.closest('.detail-drawer') ||
+      e.target.closest('.library-panel') || e.target.closest('.zoom-controls')) return;
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    zoom(-e.deltaY * 0.01, e.clientX, e.clientY);
+  } else {
+    state.view.x -= e.deltaX;
+    state.view.y -= e.deltaY;
+    applyView();
+  }
+}, { passive: false });
+
+// 鼠标拖拽平移
+let panState = null;
+stage.addEventListener('mousedown', (e) => {
+  if (e.target.closest('.card')) return;
+  if (e.target.closest('.composer') || e.target.closest('.detail-drawer') ||
+      e.target.closest('.library-panel') || e.target.closest('.zoom-controls')) return;
+  panState = {
+    startX: e.clientX,
+    startY: e.clientY,
+    viewX: state.view.x,
+    viewY: state.view.y,
+  };
+  stage.classList.add('panning');
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (panState) {
+    state.view.x = panState.viewX + (e.clientX - panState.startX);
+    state.view.y = panState.viewY + (e.clientY - panState.startY);
+    applyView();
+  }
+  if (dragState) {
+    const dx = (e.clientX - dragState.startX) / state.view.scale;
+    const dy = (e.clientY - dragState.startY) / state.view.scale;
+    const card = state.cards.find(c => c.id === dragState.id);
+    card.x = dragState.cardX + dx;
+    card.y = dragState.cardY + dy;
+    const el = document.querySelector(`[data-id="${card.id}"]`);
+    el.style.left = card.x + 'px';
+    el.style.top = card.y + 'px';
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (panState) {
+    stage.classList.remove('panning');
+    panState = null;
+  }
+  if (dragState) {
+    document.querySelector(`[data-id="${dragState.id}"]`).classList.remove('dragging');
+    dragState = null;
+  }
+});
+
+// ============================================================
+//   生成（核心）
+// ============================================================
+async function generate() {
+  const prompt = document.getElementById('prompt-input').value.trim();
+  const m = MODES[state.mode];
+  if (!prompt && state.mode !== 'img2video' && state.mode !== 'photoanim') {
+    showToast('请输入提示词');
+    return;
+  }
+  if (m.needsImage && !state.attachedFile) {
+    showToast('该模式需要上传图片');
+    return;
+  }
+
+  const params = m.options.reduce((acc, o) => ({ ...acc, [o.key]: o.value }), {});
+  const attachedFile = state.attachedFile;
+  const card = createCard({
+    mode: state.mode,
+    prompt: prompt || '（基于图片生成）',
+    model: m.model,
+    params,
+    image: attachedFile?.src,
+    loading: true,
+  });
+
+  // 清空输入
+  document.getElementById('prompt-input').value = '';
+  document.getElementById('prompt-input').style.height = 'auto';
+  renderCards();
+
+  const t0 = Date.now();
+  const useReal = backend.online && backend.apiKeyConfigured && m.apiEndpoint;
+
+  try {
+    let result;
+    if (useReal) {
+      result = await runRealGeneration(state.mode, prompt, params, attachedFile, card);
+    } else {
+      // ===== Demo 回退：直接打开 HTML 或没配 Key 时跑这条 =====
+      await new Promise(r => setTimeout(r, m.delay));
+      if (state.mode === 'chat') {
+        result = { text: `（Demo 模式）你提到「${prompt.slice(0,32)}」，建议从三个角度展开：\n1）核心受众与情绪锚点\n2）视觉风格与节奏\n3）行动召唤的呈现\n\n开启后端并配置 DASHSCOPE_API_KEY 后即可调用真实的 ${params.model || m.apiModel}。` };
+      } else {
+        result = {}; // 用占位渐变图
+      }
+    }
+
+    card.loading = false;
+    card.elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    if (result.text) card.text = result.text;
+    if (result.mediaUrl) card.image = result.mediaUrl; // 真实结果（图像或视频 URL）
+    if (result.allUrls && result.allUrls.length > 1) card.allUrls = result.allUrls;
+    renderCards();
+    showToast(`「${m.name}」生成完成 · ${m.apiModel}` + (useReal ? '' : '（Demo）'));
+    focusCard(card);
+  } catch (err) {
+    card.loading = false;
+    card.elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    card.error = err.message;
+    if (state.mode === 'chat') {
+      card.text = `生成失败：${err.message}\n\n请检查后端日志或 API Key 配置。`;
+    }
+    renderCards();
+    showToast('生成失败：' + err.message);
+  }
+}
+
+function createCard(data) {
+  state.cardCounter++;
+  // 自动布局：螺旋向外摆放
+  const i = state.cards.length;
+  const cols = 3;
+  const col = i % cols;
+  const row = Math.floor(i / cols);
+  const cardW = data.mode === 'chat' ? 320 : 280;
+  const cardH = data.mode === 'chat' ? 160 : 240;
+  const card = {
+    id: 'c' + state.cardCounter,
+    ...data,
+    x: -((cols * (cardW + 24)) / 2) + col * (cardW + 24),
+    y: -260 + row * (cardH + 24),
+    w: cardW,
+    h: cardH,
+    parent: state.selectedCardId,
+    createdAt: new Date().toLocaleString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+  };
+  state.cards.push(card);
+  return card;
+}
+
+function focusCard(card) {
+  const targetX = -card.x - card.w / 2;
+  const targetY = -card.y - card.h / 2;
+  // 简单缓动
+  const startX = state.view.x, startY = state.view.y;
+  const dx = targetX - startX, dy = targetY - startY;
+  const dur = 350, t0 = Date.now();
+  function step() {
+    const t = Math.min(1, (Date.now() - t0) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    state.view.x = startX + dx * ease;
+    state.view.y = startY + dy * ease;
+    applyView();
+    if (t < 1) requestAnimationFrame(step);
+  }
+  step();
+}
+
+// ============================================================
+//   渲染卡片
+// ============================================================
+function renderCards() {
+  document.getElementById('card-count').textContent = `${state.cards.length} 个生成`;
+  document.getElementById('lib-count').textContent = `${state.cards.length} 个生成`;
+  document.getElementById('empty-hint').style.display = state.cards.length === 0 ? 'block' : 'none';
+
+  // 移除已删除卡片的 DOM
+  const existing = canvas.querySelectorAll('.card');
+  existing.forEach(el => {
+    if (!state.cards.find(c => c.id === el.dataset.id)) el.remove();
+  });
+
+  // 创建/更新
+  state.cards.forEach(card => {
+    let el = canvas.querySelector(`[data-id="${card.id}"]`);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'card' + (card.mode === 'chat' ? ' chat-card' : '');
+      el.dataset.id = card.id;
+      el.style.width = card.w + 'px';
+      el.addEventListener('mousedown', (e) => startCardDrag(e, card.id));
+      el.addEventListener('click', (e) => {
+        if (cardClickWasDrag) { cardClickWasDrag = false; return; }
+        openDetail(card.id);
+      });
+      canvas.appendChild(el);
+    }
+    el.style.left = card.x + 'px';
+    el.style.top = card.y + 'px';
+    el.classList.toggle('selected', card.id === state.selectedCardId);
+    el.innerHTML = renderCardInner(card);
+  });
+
+  renderLinks();
+}
+
+function renderCardInner(card) {
+  if (card.mode === 'chat') {
+    return `
+      <div class="role">${card.loading ? '正在思考' : 'AI 回复'}</div>
+      <div class="info">
+        <div class="text">${card.loading ? '<div class="typing-dots"><span></span><span></span><span></span></div>' : card.text}</div>
+      </div>
+      <div class="actions">
+        <button class="action" onclick="event.stopPropagation(); copyText('${card.id}')" title="复制"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>
+        <button class="action" onclick="event.stopPropagation(); deleteCard('${card.id}')" title="删除"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22"/></svg></button>
+      </div>
+    `;
+  }
+
+  const ratio = card.params?.ratio || '16:9';
+  const isPortrait = ratio === '9:16';
+  const isSquare = ratio === '1:1';
+  const isVideo = card.mode.includes('video') || card.mode === 'digital' || card.mode === 'photoanim';
+  const colors = colorForMode(card.mode);
+
+  let mediaHTML = '';
+  if (card.loading) {
+    mediaHTML = `
+      <div class="media ${isPortrait ? 'portrait' : isSquare ? 'square' : ''} loading" style="--c1: ${colors[0]}; --c2: ${colors[1]};">
+        <div class="placeholder"></div>
+        <div class="loading-text">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+          <div>${MODES[card.mode].name}生成中</div>
+        </div>
+      </div>
+    `;
+  } else {
+    mediaHTML = `
+      <div class="media ${isPortrait ? 'portrait' : isSquare ? 'square' : ''}" style="--c1: ${colors[0]}; --c2: ${colors[1]};">
+        ${card.image ? `<img src="${card.image}" style="width:100%;height:100%;object-fit:cover;" />` : `<div class="placeholder"></div>`}
+        ${isVideo ? '<div class="play-btn"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>' : ''}
+        <div class="badge"><span class="pip"></span>${MODES[card.mode].name}</div>
+      </div>
+    `;
+  }
+
+  return `
+    ${mediaHTML}
+    <div class="info">
+      <div class="prompt">${escapeHTML(card.prompt)}</div>
+      <div class="meta">
+        <span class="model">${card.model}</span>
+        <span>${card.loading ? '生成中…' : (card.elapsed + 's')}</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="action" onclick="event.stopPropagation(); openDetail('${card.id}')" title="详情"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></button>
+      <button class="action" onclick="event.stopPropagation(); deleteCard('${card.id}')" title="删除"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22"/></svg></button>
+    </div>
+  `;
+}
+
+function colorForMode(mode) {
+  const map = {
+    text2video: ['#ff5d8f', '#b794f6'],
+    img2video:  ['#ec4899', '#8b5cf6'],
+    image:      ['#f59e0b', '#ef4444'],
+    chat:       ['#25d4c8', '#3b82f6'],
+    digital:    ['#10b981', '#25d4c8'],
+    photoanim:  ['#3b82f6', '#8b5cf6'],
+    ecom:       ['#ef4444', '#f59e0b'],
+  };
+  return map[mode] || ['#ff5d8f', '#b794f6'];
+}
+
+function escapeHTML(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============================================================
+//   连线（父子关系）
+// ============================================================
+function renderLinks() {
+  const svg = document.getElementById('links-svg');
+  // 让 SVG 覆盖所有卡片范围
+  let minX = -1000, minY = -1000, maxX = 1000, maxY = 1000;
+  state.cards.forEach(c => {
+    minX = Math.min(minX, c.x - 100);
+    minY = Math.min(minY, c.y - 100);
+    maxX = Math.max(maxX, c.x + c.w + 100);
+    maxY = Math.max(maxY, c.y + c.h + 100);
+  });
+  svg.setAttribute('width', maxX - minX);
+  svg.setAttribute('height', maxY - minY);
+  svg.style.left = minX + 'px';
+  svg.style.top = minY + 'px';
+
+  let html = `<defs>
+    <marker id="arrow-link" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L6,3 z" fill="#ff5d8f" opacity="0.6" />
+    </marker>
+  </defs>`;
+  state.cards.forEach(c => {
+    if (!c.parent) return;
+    const p = state.cards.find(pc => pc.id === c.parent);
+    if (!p) return;
+    const x1 = p.x + p.w / 2 - minX;
+    const y1 = p.y + p.h - minY;
+    const x2 = c.x + c.w / 2 - minX;
+    const y2 = c.y - minY;
+    const midY = (y1 + y2) / 2;
+    html += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" stroke="#ff5d8f" stroke-width="1.5" fill="none" stroke-dasharray="4 4" opacity="0.5" marker-end="url(#arrow-link)"/>`;
+  });
+  svg.innerHTML = html;
+}
+
+// ============================================================
+//   卡片拖拽
+// ============================================================
+let dragState = null;
+let cardClickWasDrag = false;
+function startCardDrag(e, id) {
+  if (e.target.closest('.action')) return;
+  e.stopPropagation();
+  const card = state.cards.find(c => c.id === id);
+  dragState = {
+    id, startX: e.clientX, startY: e.clientY,
+    cardX: card.x, cardY: card.y,
+    moved: false,
+  };
+  document.querySelector(`[data-id="${id}"]`).classList.add('dragging');
+}
+
+stage.addEventListener('mousemove', () => {
+  if (dragState) {
+    const card = state.cards.find(c => c.id === dragState.id);
+    if (Math.abs(card.x - dragState.cardX) > 3 || Math.abs(card.y - dragState.cardY) > 3) {
+      dragState.moved = true;
+      cardClickWasDrag = true;
+      renderLinks();
+    }
+  }
+});
+
+// ============================================================
+//   详情抽屉
+// ============================================================
+function openDetail(id) {
+  const card = state.cards.find(c => c.id === id);
+  if (!card || card.loading) return;
+  state.selectedCardId = id;
+  renderCards();
+
+  document.getElementById('detail-prompt').textContent = card.prompt;
+  document.getElementById('detail-model').textContent = card.model;
+  document.getElementById('detail-params').textContent = Object.entries(card.params || {})
+    .map(([k, v]) => `${k}: ${v}`).join(' · ') || '默认';
+  document.getElementById('detail-time').textContent = card.createdAt;
+
+  const colors = colorForMode(card.mode);
+  const isVideo = card.mode.includes('video') || card.mode === 'digital' || card.mode === 'photoanim';
+  document.getElementById('detail-preview').innerHTML = card.mode === 'chat' ?
+    `<div style="padding: 16px; background: var(--bg-2); border-radius: 10px; font-size: 13px; line-height: 1.6; height: 100%; overflow-y: auto; white-space: pre-wrap;">${escapeHTML(card.text || '')}</div>` :
+    `<div style="width:100%;height:100%;background: linear-gradient(135deg, ${colors[0]}, ${colors[1]});position:relative;">
+      ${card.image ? `<img src="${card.image}" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" />` : ''}
+      ${isVideo ? '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;"><svg width="20" height="20" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>' : ''}
+    </div>`;
+
+  document.getElementById('detail-drawer').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detail-drawer').classList.remove('show');
+  state.selectedCardId = null;
+  renderCards();
+}
+
+function deleteCard(id) {
+  state.cards = state.cards.filter(c => c.id !== id);
+  if (state.selectedCardId === id) closeDetail();
+  renderCards();
+  showToast('已删除');
+}
+
+function copyText(id) {
+  const card = state.cards.find(c => c.id === id);
+  if (card?.text) {
+    navigator.clipboard.writeText(card.text);
+    showToast('已复制到剪贴板');
+  }
+}
+
+function remixCard() {
+  const card = state.cards.find(c => c.id === state.selectedCardId);
+  if (!card) return;
+  state.mode = card.mode;
+  document.getElementById('prompt-input').value = card.prompt;
+  renderModes();
+  renderOptions();
+  closeDetail();
+  document.getElementById('prompt-input').focus();
+  showToast('已复制提示词到输入框，可调整后再生成');
+}
+
+function extendCard() {
+  const card = state.cards.find(c => c.id === state.selectedCardId);
+  if (!card) return;
+  state.selectedCardId = card.id; // 父节点
+  document.getElementById('prompt-input').value = '';
+  document.getElementById('prompt-input').placeholder = '在此基础上继续延展…';
+  document.getElementById('prompt-input').focus();
+  closeDetail();
+  showToast('在此基础上继续生成，会形成连接');
+}
+
+function downloadCard() {
+  showToast('已加入下载队列（演示）');
+}
+
+function useAsInput() {
+  const card = state.cards.find(c => c.id === state.selectedCardId);
+  if (!card) return;
+  if (card.image || (card.mode !== 'chat')) {
+    state.mode = card.mode.includes('video') ? 'img2video' : state.mode;
+    showToast('已将该结果设为下次输入');
+  }
+  closeDetail();
+}
+
+// ============================================================
+//   库面板
+// ============================================================
+function toggleLibrary() {
+  document.getElementById('library-panel').classList.toggle('show');
+}
+
+// ============================================================
+//   Toast
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ============================================================
+//   输入区交互
+// ============================================================
+const promptInput = document.getElementById('prompt-input');
+promptInput.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 140) + 'px';
+});
+promptInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    generate();
+  }
+});
+
+// 阻止 textarea 的鼠标事件冒泡到画布平移
+promptInput.addEventListener('mousedown', e => e.stopPropagation());
+
+// ============================================================
+//   初始化 + 示例
+// ============================================================
+renderModes();
+renderOptions();
+applyView();
+checkBackend(); // 启动时探测后端
+
+// 给画板放几个示例卡片，让用户立刻看到画布的样子
+function seedDemo() {
+  const samples = [
+    { mode: 'image', prompt: '夏日海滩，蓝色阳伞，金色沙滩，俯拍构图', model: 'wanx2.1-t2i-turbo',
+      params: { ratio: '1:1', style: '写实', quality: '2K' }, elapsed: '6.3', x: -640, y: -260, w: 280, h: 320 },
+    { mode: 'image', prompt: '夏日海滩，模特身穿白色连衣裙，逆光剪影', model: 'wanx2.1-t2i-turbo',
+      params: { ratio: '9:16', style: '写实', quality: '2K' }, elapsed: '6.1', x: -340, y: -260, w: 220, h: 380 },
+    { mode: 'chat', prompt: '帮我写一段海滩广告的视频脚本',
+      text: '场景一：海浪由远及近，金色阳光铺满沙滩。\n场景二：模特从镜头左侧入画，回眸微笑。\n场景三：产品特写，水珠从瓶身滑落。\n旁白：「夏日，从这一刻开始。」',
+      model: 'qwen-max', params: { model: 'qwen-max', temperature: '0.7' }, elapsed: '1.6',
+      x: -100, y: -260, w: 320, h: 220 },
+    { mode: 'text2video', prompt: '夏日海滩，海浪拍岸，电影级镜头', model: 'happyhorse-1.0',
+      params: { duration: '5秒', ratio: '16:9', style: '电影级' }, elapsed: '34.2',
+      x: 240, y: -260, w: 280, h: 240 },
+  ];
+  samples.forEach((s, i) => {
+    state.cardCounter++;
+    state.cards.push({
+      id: 'demo' + i,
+      ...s,
+      createdAt: '14:' + (20 + i * 2),
+      loading: false,
+    });
+  });
+  // 链路：图1+图2 -> 视频
+  state.cards[3].parent = state.cards[0].id;
+  renderCards();
+}
+seedDemo();
+
+// 处理窗口缩放
+window.addEventListener('resize', applyView);
+
+// 阻止默认右键菜单（让你后续可自定义）
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>

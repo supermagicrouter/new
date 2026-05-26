@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.local
+canvas.html
+server.js
+setup.command
+DEPLOY.md
+s.yaml
+.fcignore
+.git
+.DS_Store
+*.log

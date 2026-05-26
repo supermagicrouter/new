@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+
+# 密钥 / 环境变量（绝不上传）
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Vercel
+.vercel/
+
+# 系统 / 日志
+.DS_Store
+*.log
+npm-debug.log*
