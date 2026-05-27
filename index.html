@@ -5131,12 +5131,34 @@ const workbenchConfigs = {
   },
   'digital-human': {
     title: '数字人口播',
-    subtitle: 'Qwen3.5-Omni · 55 个音色，文案秒变语音（可选叠加唇形视频）',
+    subtitle: 'Qwen3.5-Omni · 55 个音色，文案秒变语音（可选叠加唇形视频）· 内置 10 套口播模板',
     model: 'qwen3.5-omni-plus',
     apiEndpoint: '/api/omni',
     color: 'var(--green)',
     fields: [
-      { type: 'textarea', name: 'script', label: '讲解文案', placeholder: '输入要朗读的文案，Qwen-Omni 会生成自然语音（中英文均可）', required: true },
+      { type: 'preset', label: '口播场景模板（点击套用文案 + 推荐音色）', options: [
+        { title: '🛍️ 好物种草口播', desc: '小红书/抖音种草', voice: 'Sunnybobi',
+          prompt: '姐妹们，这个我必须冲出来安利！用了两周，效果真的肉眼可见，价格还特别友好。重点是回购率超高，身边人都在问链接。真心推荐，反正我是离不开了。' },
+        { title: '🔥 直播间逼单话术', desc: '直播带货', voice: 'Ethan',
+          prompt: '来，三、二、一，上链接！这一波是全网最低价，只有最后一百单，秒完恢复原价。喜欢的家人们赶紧下单，拍下立减，库存真的不多了，手慢就没啦！' },
+        { title: '💡 知识科普讲解', desc: '科普短视频', voice: 'Maia',
+          prompt: '你有没有想过，为什么天空是蓝色的？其实，这和阳光的散射有关。当阳光穿过大气层，蓝光被散射得最厉害，于是我们抬头看到的，就是这一片湛蓝。' },
+        { title: '🎓 课程开场白', desc: '在线课程/教程', voice: 'Serena',
+          prompt: '同学们好，欢迎来到今天的课程。在接下来的十分钟里，我们会一起搞懂一个核心概念，并通过两个例子把它彻底学透。准备好了吗？我们现在开始。' },
+        { title: '🏢 企业宣传片旁白', desc: '品牌宣传', voice: 'Harvey',
+          prompt: '十年深耕，只为一个信念：用技术创造价值。从一间小小的办公室，到服务全球客户，我们始终相信，专注与坚持，终将抵达更远的地方。' },
+        { title: '🚀 产品发布会开场', desc: '新品发布', voice: 'Tina',
+          prompt: '感谢各位的到来。今天，我们想和大家分享一件让我们激动了很久的产品。它凝聚了整个团队的心血，我们相信，它会重新定义你对这个品类的想象。' },
+        { title: '📰 热点资讯播报', desc: '新闻/资讯号', voice: 'Harvey',
+          prompt: '欢迎收看今天的资讯速递。本期为您梳理三条值得关注的热点，带您快速了解事件来龙去脉。话不多说，我们马上进入第一条。' },
+        { title: '🌙 情感电台夜读', desc: '情感/治愈', voice: 'Maia',
+          prompt: '夜深了，又到了我们说说心里话的时间。生活有时候会让人很累，但请别忘了，你已经很努力了。今晚，就把烦恼先放一放，好好睡一觉吧。' },
+        { title: '🗣️ 京味儿段子口播', desc: '方言/搞笑', voice: 'Dylan',
+          prompt: '哎我跟您说，这事儿可真逗。今儿个我出门，刚走俩步就发现钥匙忘屋里了，您猜怎么着？手机也搁里头了。得，这下彻底傻眼了，只能蹲门口等媳妇儿回来。' },
+        { title: '🍵 粤语生活分享', desc: '方言/探店', voice: 'Rocky',
+          prompt: '今日同大家分享一间我私藏好耐嘅茶餐厅，菠萝油外脆内软，奶茶够香够滑，价钱仲好实惠。下次嚟香港，记得一定要试吓，包你食过返寻味！' },
+      ]},
+      { type: 'textarea', name: 'script', label: '讲解文案', placeholder: '输入要朗读的文案，Qwen-Omni 会生成自然语音（中英文均可）；或点上方模板一键套用', required: true },
       { type: 'chips', name: 'voice', label: '音色（精选 8 款）', options: [
         'Tina', 'Serena', 'Maia', 'Sunnybobi', 'Ethan', 'Harvey', 'Dylan', 'Rocky'
       ], default: 'Tina' },
@@ -5156,14 +5178,36 @@ const workbenchConfigs = {
   },
   'photo-anim': {
     title: '照片活化',
-    subtitle: '通义万相 · 静态照片动起来',
+    subtitle: '通义万相 wan2.7-i2v · 静态照片动起来 · 内置 10 套动效模板',
     model: 'wan2.7-i2v',
     apiEndpoint: '/api/image2video',
     color: 'var(--blue)',
     needsImage: true,
     fields: [
       { type: 'upload', label: '上传照片', accept: 'image/*', required: true },
-      { type: 'textarea', name: 'prompt', label: '动态描述', placeholder: '描述照片要如何动起来' },
+      { type: 'preset', label: '动效模板（点击套用描述 + 推荐情绪）', options: [
+        { title: '😊 微笑眨眼', desc: '人像活化', emotion: '微笑',
+          prompt: '画面中的人物自然地微笑，眼睛缓缓眨动，头部轻微转动，发丝随微风轻轻飘动，神态自然生动，背景保持稳定。' },
+        { title: '🗣️ 开口说话', desc: '人物口播', emotion: '自然',
+          prompt: '人物自然开口说话，嘴唇与表情同步张合，眼神有交流感，偶尔眨眼和轻轻点头，像真人在镜头前讲述。' },
+        { title: '👵 老照片复活', desc: '怀旧修复', emotion: '自然',
+          prompt: '老照片中的人物缓缓睁眼、轻轻微笑，面部肌肉自然舒展，仿佛重新焕发生机，画面温暖怀旧，背景稳定不变形。' },
+        { title: '🌬️ 风吹发丝', desc: '时尚大片', emotion: '自然',
+          prompt: '微风吹动人物的头发和衣角，光影在脸上柔和流动，人物缓缓抬头望向远方，电影质感，氛围唯美。' },
+        { title: '💃 回眸转头', desc: '动感人像', emotion: '微笑',
+          prompt: '人物缓缓转头回眸，嘴角上扬露出微笑，发丝随动作自然飘动，镜头轻微推近，时尚杂志大片质感。' },
+        { title: '🏞️ 风景流动', desc: '风光动起来', emotion: '自然',
+          prompt: '画面中的云朵缓缓飘动，水面泛起粼粼波光，树叶随风轻摆，光线柔和变化，宁静而富有生机的动态风景。' },
+        { title: '🎬 电影感运镜', desc: '镜头推拉', emotion: '自然',
+          prompt: '镜头缓慢推近主体，背景轻微虚化产生景深，画面带有电影般的运镜与光影层次，氛围高级且富有张力。' },
+        { title: '😆 大笑惊喜', desc: '表情包/搞笑', emotion: '幽默',
+          prompt: '人物突然露出夸张的大笑表情，眉毛上扬，眼睛睁大，充满喜感和感染力，动作活泼有趣。' },
+        { title: '🐱 宠物萌动', desc: '萌宠', emotion: '自然',
+          prompt: '照片中的宠物歪头、眨眼、耳朵轻轻抖动，偶尔张嘴，神态呆萌可爱，背景保持稳定。' },
+        { title: '🔥 燃情氛围', desc: '热血/激情', emotion: '激情',
+          prompt: '人物眼神坚定缓缓抬头，背景光影涌动如火焰升腾，气势磅礴，充满力量感与感染力的燃系画面。' },
+      ]},
+      { type: 'textarea', name: 'prompt', label: '动态描述', placeholder: '描述照片要如何动起来；或点上方模板一键套用' },
       { type: 'chips', name: 'emotion', label: '情绪', options: ['自然', '微笑', '激情', '幽默'], default: '自然' },
     ],
     submit: '让照片动起来',
@@ -5262,9 +5306,10 @@ function openWorkbench(key) {
       html += `<div class="field"><label>${fLabel}</label><div class="preset-row">`;
       f.options.forEach((o, oi) => {
         const safe = o.prompt.replace(/`/g, '\\`').replace(/\$/g, '\\$');
+        const safeVoice = (o.chip || o.voice || o.emotion || '').replace(/'/g, "\\'");
         const oTitle = wbT(key, `fields.${fKey}.options.${oi}.title`, o.title);
         const oDesc = wbT(key, `fields.${fKey}.options.${oi}.desc`, o.desc);
-        html += `<div class="preset" onclick="applyPreset(\`${safe}\`)">
+        html += `<div class="preset" onclick="applyPreset(\`${safe}\`, '${safeVoice}')">
           <div class="preset-title">${oTitle}</div>
           <div class="preset-desc">${oDesc}</div>
         </div>`;
@@ -5317,9 +5362,15 @@ function openWorkbench(key) {
   `;
 }
 
-function applyPreset(prompt) {
-  const ta = document.querySelector('[data-name="prompt"]');
+function applyPreset(prompt, chipValue) {
+  // 优先填 prompt 框；数字人口播没有 prompt 框，则填 script 框
+  const ta = document.querySelector('[data-name="prompt"]') || document.querySelector('[data-name="script"]');
   if (ta) ta.value = prompt;
+  // 模板自带推荐项时（音色 / 情绪等），自动选中匹配的 chip
+  if (chipValue) {
+    const chip = document.querySelector('.chip-row .chip[data-value="' + chipValue + '"]');
+    if (chip) selectChip(chip);
+  }
 }
 
 function selectChip(el) {
