@@ -121,6 +121,25 @@
     display: inline-flex; align-items: center; gap: 6px;
   }
   .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+  .credit-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 12px;
+    background: var(--bg-2);
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .credit-pill:hover { background: var(--bg-3); color: var(--text-0); }
+  .credit-pill.low { color: #ff8a8a; border-color: rgba(255,138,138,0.3); }
+  .credit-pill.sub-active {
+    color: var(--cyan);
+    background: rgba(0, 196, 180, 0.08);
+    border-color: rgba(0, 196, 180, 0.25);
+  }
+  @media (max-width: 768px) { .credit-pill { font-size: 11px; padding: 4px 8px; } }
   .user-pill {
     display: flex; align-items: center; gap: 8px;
     padding: 6px 12px;
@@ -2281,6 +2300,108 @@
   }
   .pw-hero p { color: var(--text-1); font-size: 15px; line-height: 1.6; }
 
+  /* ----- 付费墙 Tab 切换（订阅 vs 按量计费）----- */
+  .pw-tabs {
+    display: inline-flex; gap: 4px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 4px;
+    margin: 0 auto 20px;
+    align-self: center;
+  }
+  .pw-tab {
+    padding: 8px 18px;
+    background: transparent; border: none;
+    color: var(--text-2); font-size: 13px; font-weight: 500;
+    border-radius: 8px; cursor: pointer; font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+  }
+  .pw-tab:hover { color: var(--text-0); }
+  .pw-tab.active {
+    background: var(--bg-3); color: var(--text-0);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  }
+  .pw-tab-pane { display: none; }
+  .pw-tab-pane.active { display: block; }
+  .pw-modal { display: flex; flex-direction: column; align-items: stretch; }
+  .pw-modal .pw-tabs { align-self: center; }
+
+  /* ----- 按量计费 Tab 内容 ----- */
+  .pw-payg-balance {
+    display: flex; align-items: baseline; justify-content: center;
+    gap: 12px; padding: 18px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 12px; margin-bottom: 18px;
+  }
+  .pw-payg-balance .label { color: var(--text-2); font-size: 13px; }
+  .pw-payg-balance .value {
+    font-size: 32px; font-weight: 700; color: var(--text-0);
+    font-variant-numeric: tabular-nums;
+  }
+  .pw-payg-balance .sub-note { color: var(--text-2); font-size: 14px; }
+  .pw-payg-context {
+    background: rgba(255, 138, 0, 0.08); border: 1px solid rgba(255, 138, 0, 0.3);
+    color: #ffb070; padding: 10px 14px; border-radius: 8px;
+    font-size: 13px; margin-bottom: 14px;
+  }
+  .pw-packs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 16px;
+  }
+  .pw-pack {
+    position: relative;
+    background: var(--bg-2); border: 2px solid var(--line);
+    border-radius: 12px; padding: 18px 12px;
+    text-align: center; cursor: pointer;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .pw-pack:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .pw-pack.featured { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,196,180,0.15); }
+  .pw-pack-tag {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(90deg, var(--cyan), #1bb5aa);
+    color: white; padding: 2px 10px; border-radius: 10px;
+    font-size: 11px; font-weight: 600;
+  }
+  .pw-pack-credits { font-size: 20px; font-weight: 700; color: var(--text-0); }
+  .pw-pack-unit { font-size: 11px; color: var(--text-2); margin-bottom: 6px; }
+  .pw-pack-price { font-size: 16px; color: var(--cyan); font-weight: 600; }
+  .pw-custom-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .pw-custom-row input {
+    flex: 1; padding: 10px 14px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; color: var(--text-0); font-size: 14px;
+    font-family: inherit;
+  }
+  .pw-custom-row button {
+    padding: 10px 20px;
+    background: var(--cyan); color: #042020; border: none;
+    border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .pw-payg-footer {
+    text-align: center; font-size: 12px; color: var(--text-2);
+    margin-top: 8px;
+  }
+  .pw-payg-footer a { color: var(--cyan); text-decoration: none; }
+  .pw-txn-list {
+    max-height: 200px; overflow-y: auto;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; margin-top: 12px; padding: 8px 12px;
+    font-size: 12px;
+  }
+  .pw-txn-list .pw-txn-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .pw-txn-list .pw-txn-row:last-child { border-bottom: none; }
+  .pw-txn-list .pw-txn-row .delta.plus { color: var(--cyan); }
+  .pw-txn-list .pw-txn-row .delta.minus { color: #ff8a8a; }
+  @media (max-width: 768px) {
+    .pw-packs { grid-template-columns: repeat(2, 1fr); }
+    .pw-payg-balance .value { font-size: 24px; }
+  }
+
   .pw-plans {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -2973,6 +3094,7 @@
           <button type="button" class="lang-tab" data-lang="zh" onclick="setLang('zh')">中</button>
           <button type="button" class="lang-tab" data-lang="en" onclick="setLang('en')">EN</button>
         </div>
+        <div class="credit-pill" id="credit-pill" onclick="showPaywall('payg')" title="点击充值" style="cursor:pointer">— credits</div>
         <div class="user-pill" onclick="mrAccountClick()" style="cursor:pointer" title="账号 / Account">
           <div class="avatar">👤</div>
           <span>登录</span>
@@ -3668,6 +3790,11 @@
       <h2 id="pw-title" data-i18n="pw.title">升级解锁无限创作</h2>
       <p id="pw-subtitle" data-i18n="pw.subtitle">订阅后可无限调用全部模型：Qwen 对话 / Wan 2.7 图像 / HappyHorse 视频 / OpenAI 海报 / 数字人 / 工作流</p>
     </div>
+    <div class="pw-tabs">
+      <button class="pw-tab active" data-tab="sub" onclick="pwSwitchTab('sub')">订阅套餐</button>
+      <button class="pw-tab" data-tab="payg" onclick="pwSwitchTab('payg')">按量计费 · Credits</button>
+    </div>
+    <div class="pw-tab-pane active" data-tab="sub">
     <div class="pw-plans">
       <div class="pw-plan">
         <h3 data-i18n="pw.weekly.name">周套餐</h3>
@@ -3711,6 +3838,49 @@
         <button onclick="subscribe('yearly')" data-i18n="pw.subscribe">立即订阅</button>
       </div>
     </div>
+    </div><!-- /pw-tab-pane sub -->
+    <div class="pw-tab-pane" data-tab="payg">
+      <div class="pw-payg">
+        <div class="pw-payg-balance">
+          <span class="label">当前余额</span>
+          <span class="value" id="pw-balance-display">— credits</span>
+          <span class="sub-note" id="pw-balance-usd">$0.00</span>
+        </div>
+        <div class="pw-payg-context" id="pw-payg-context" style="display:none"></div>
+        <div class="pw-packs">
+          <div class="pw-pack" onclick="pwTopup(1000)">
+            <div class="pw-pack-credits">1,000</div>
+            <div class="pw-pack-unit">credits</div>
+            <div class="pw-pack-price">$10</div>
+          </div>
+          <div class="pw-pack featured" onclick="pwTopup(2500)">
+            <span class="pw-pack-tag">最划算</span>
+            <div class="pw-pack-credits">2,500</div>
+            <div class="pw-pack-unit">credits</div>
+            <div class="pw-pack-price">$25</div>
+          </div>
+          <div class="pw-pack" onclick="pwTopup(5000)">
+            <div class="pw-pack-credits">5,000</div>
+            <div class="pw-pack-unit">credits</div>
+            <div class="pw-pack-price">$50</div>
+          </div>
+          <div class="pw-pack" onclick="pwTopup(10000)">
+            <div class="pw-pack-credits">10,000</div>
+            <div class="pw-pack-unit">credits</div>
+            <div class="pw-pack-price">$100</div>
+          </div>
+        </div>
+        <div class="pw-custom-row">
+          <input type="number" id="pw-custom-credits" placeholder="自定义 credits（100-100000）" min="100" max="100000" />
+          <button onclick="pwTopupCustom()">充值</button>
+        </div>
+        <div class="pw-payg-footer">
+          按模型实际成本计费（详见 <a href="javascript:void(0)" onclick="pwShowPricingHint()">定价说明</a>）· 余额永不过期 ·
+          <a href="javascript:void(0)" onclick="pwLoadTransactions()">查看流水</a>
+        </div>
+        <div class="pw-txn-list" id="pw-txn-list" style="display:none"></div>
+      </div>
+    </div><!-- /pw-tab-pane payg -->
     <div class="pw-footer" data-i18n="pw.footer">
       支付安全由 Stripe 提供 · 可随时取消订阅 · 已订阅？<a href="#" onclick="restoreSub();return false;">恢复购买</a>
       <br/><br/>
@@ -4656,7 +4826,7 @@ function setStatus(kind, text) {
 async function callApi(endpoint, body) {
   const r = await fetch(backend.baseUrl + endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...mrAuthHeaders() },
     body: JSON.stringify(body),
   });
   if (!r.ok) {
@@ -4664,7 +4834,34 @@ async function callApi(endpoint, body) {
     const msg = err.code
       ? `[${err.code}] ${err.error || ''}`.trim()
       : err.error || `HTTP ${r.status}`;
-    throw new Error(msg);
+    const e = new Error(msg);
+    e.status = r.status;
+    e.code = err.code;
+    e.payload = err;
+    // 402 余额不足 → 自动弹出付费墙的按量计费 Tab（友好替代"莫名错误"）
+    if (r.status === 402 && err.code === 'INSUFFICIENT_BALANCE') {
+      try { showPaywall('payg', { balance: err.balance, needed: err.needed }); } catch {}
+    }
+    throw e;
+  }
+  // 成功时刷新顶部余额（异步、不阻塞）—— 若后端在响应里带了 charge，直接用，省一次请求
+  if (typeof mrRefreshBalance === 'function') {
+    setTimeout(() => mrRefreshBalance().catch(() => {}), 100);
+  }
+  return r.json();
+}
+
+// GET 请求版（钱包余额 / 流水 / 定价表用）
+async function apiGet(endpoint) {
+  const r = await fetch(backend.baseUrl + endpoint, {
+    method: 'GET',
+    headers: { ...mrAuthHeaders() },
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    const e = new Error(err.error || `HTTP ${r.status}`);
+    e.status = r.status; e.code = err.code; e.payload = err;
+    throw e;
   }
   return r.json();
 }
@@ -5952,6 +6149,53 @@ const mrAuth = { token: null, user: null, serverOk: false, pendingPlan: null };
 mrAuth.token = localStorage.getItem('mr_token') || null;
 function mrAuthHeaders() { return mrAuth.token ? { 'Authorization': 'Bearer ' + mrAuth.token } : {}; }
 
+// ============================================================
+//   钱包客户端（Phase 1/2/3）：余额 + 流水 + 充值
+// ============================================================
+const mrWallet = { balance: null, lastFetchAt: 0 };
+
+async function mrFetchBalance() {
+  if (!mrAuth.token) return null;
+  try {
+    const d = await apiGet('/api/wallet/balance');
+    mrWallet.balance = d.creditBalance;
+    mrWallet.lastFetchAt = Date.now();
+    return d;
+  } catch (e) { return null; }
+}
+async function mrFetchTransactions(limit = 20) {
+  if (!mrAuth.token) return { items: [] };
+  try { return await apiGet('/api/wallet/transactions?limit=' + limit); }
+  catch (e) { return { items: [] }; }
+}
+async function mrAdminTopup(credits, source = 'self-topup') {
+  return callApi('/api/wallet/admin-topup', { credits, source });
+}
+// 拉一次余额并刷新顶部徽章
+async function mrRefreshBalance() {
+  const d = await mrFetchBalance();
+  mrUpdateCreditPill();
+  return d;
+}
+function mrUpdateCreditPill() {
+  const pill = document.getElementById('credit-pill');
+  if (!pill) return;
+  const isSub = mrAuth.user && mrAuth.user.active;
+  if (isSub) {
+    pill.textContent = '∞ 套餐';
+    pill.title = '订阅有效，无限调用';
+    pill.classList.add('sub-active');
+    return;
+  }
+  pill.classList.remove('sub-active');
+  const bal = mrWallet.balance;
+  if (bal == null) { pill.textContent = '— credits'; pill.title = '点击查看 / 充值'; return; }
+  const usd = (bal / 100).toFixed(2);
+  pill.textContent = bal.toLocaleString() + ' credits';
+  pill.title = `余额 $${usd}，点击充值`;
+  if (bal < 50) pill.classList.add('low'); else pill.classList.remove('low');
+}
+
 function getUsageCount() {
   if (mrAuth.serverOk && mrAuth.user) return mrAuth.user.usage || 0;
   return parseInt(localStorage.getItem('mr_usage') || '0', 10);
@@ -6044,8 +6288,26 @@ function showPaywall(context = 'quota', featureKey = null) {
   if (!mask) return;
   const sub = getSubscription();
 
-  // context: 'quota'（免费次数用完）/ 'upgrade'（套餐不支持此功能）/ 'view'（主动查看）/ true（向后兼容）
+  // context: 'quota'（免费次数用完）/ 'upgrade'（套餐不支持此功能）/ 'view'（主动查看）/ 'payg'（按量计费触发）/ true（向后兼容）
   if (context === true) context = 'view';
+
+  // payg context：自动切到按量计费 Tab，并显示"本次需要 X / 余额 Y"提示
+  if (context === 'payg') {
+    pwSwitchTab('payg');
+    const ctxEl = document.getElementById('pw-payg-context');
+    if (ctxEl) {
+      if (featureKey && typeof featureKey === 'object' && featureKey.needed != null) {
+        const need = featureKey.needed, have = featureKey.balance || 0;
+        ctxEl.textContent = `本次调用需要 ${need} credits（$${(need/100).toFixed(2)}），当前余额 ${have} credits（$${(have/100).toFixed(2)}）。请充值后重试。`;
+        ctxEl.style.display = 'block';
+      } else {
+        ctxEl.style.display = 'none';
+      }
+    }
+    pwRefreshBalanceDisplay();
+  } else {
+    pwSwitchTab('sub');
+  }
 
   if (sub && context === 'upgrade') {
     // 当前套餐不支持此功能，提示升级
@@ -6075,6 +6337,88 @@ function showPaywall(context = 'quota', featureKey = null) {
 
 function hidePaywall() {
   document.getElementById('pw-mask')?.classList.remove('show');
+}
+
+// ---- 付费墙 Tab 切换（订阅 / 按量计费）----
+function pwSwitchTab(tab) {
+  document.querySelectorAll('.pw-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.pw-tab-pane').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
+  if (tab === 'payg') pwRefreshBalanceDisplay();
+}
+
+function pwRefreshBalanceDisplay() {
+  const valEl = document.getElementById('pw-balance-display');
+  const usdEl = document.getElementById('pw-balance-usd');
+  if (!valEl) return;
+  const bal = mrWallet.balance;
+  if (bal == null) {
+    valEl.textContent = '— credits';
+    if (usdEl) usdEl.textContent = '$0.00';
+    mrRefreshBalance().catch(() => {});
+  } else {
+    valEl.textContent = bal.toLocaleString() + ' credits';
+    if (usdEl) usdEl.textContent = '$' + (bal / 100).toFixed(2);
+  }
+}
+
+async function pwTopup(credits) {
+  credits = parseInt(credits, 10);
+  if (!Number.isFinite(credits) || credits <= 0) { showToast('credits 必须 > 0'); return; }
+  if (!mrAuth.token) { showToast('请先登录'); openAuthModal && openAuthModal('default'); return; }
+  // 沙盒态：直接调 admin-topup；生产态：暂时 stub 提示 Stripe 即将上线
+  if (window.__SANDBOX_OK === false) {
+    showToast('Stripe 充值即将上线，敬请期待');
+    return;
+  }
+  try {
+    const d = await mrAdminTopup(credits, 'self-paywall');
+    if (d && d.ok) {
+      showToast(`充值成功：+${credits} credits，余额 ${d.newBalance} credits`);
+      mrWallet.balance = d.newBalance;
+      pwRefreshBalanceDisplay();
+      mrUpdateCreditPill();
+    } else {
+      showToast('充值失败：' + (d && d.error || '未知错误'));
+    }
+  } catch (e) {
+    if (e.status === 403) {
+      showToast('生产环境禁止自助充值，请走 Stripe（即将上线）');
+    } else {
+      showToast('充值失败：' + e.message);
+    }
+  }
+}
+
+function pwTopupCustom() {
+  const input = document.getElementById('pw-custom-credits');
+  const v = parseInt((input && input.value) || '0', 10);
+  if (!Number.isFinite(v) || v < 100) { showToast('请输入至少 100 credits'); return; }
+  if (v > 100000) { showToast('单次最多 100,000 credits'); return; }
+  pwTopup(v);
+}
+
+async function pwLoadTransactions() {
+  const list = document.getElementById('pw-txn-list');
+  if (!list) return;
+  list.style.display = 'block';
+  list.innerHTML = '加载中…';
+  const d = await mrFetchTransactions(20);
+  if (!d.items || d.items.length === 0) { list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-2);">暂无流水</div>'; return; }
+  list.innerHTML = d.items.map(t => {
+    const delta = t.delta_cents;
+    const sign = delta >= 0 ? '+' : '';
+    const cls = delta >= 0 ? 'plus' : 'minus';
+    const label = t.type === 'topup' ? '充值'
+      : t.type === 'refund' ? '退款'
+      : t.type === 'usage' ? (t.model_id || '消费')
+      : t.type;
+    const time = new Date(Number(t.created_at)).toLocaleString();
+    return `<div class="pw-txn-row"><span>${label}<br/><small style="color:var(--text-2);">${time}</small></span><span class="delta ${cls}">${sign}${delta} credits</span></div>`;
+  }).join('');
+}
+
+function pwShowPricingHint() {
+  showToast('对话 ~1c/次，图像 ~2c/张，5 秒视频 ~88c。每次调用按实际成本扣减。');
 }
 
 // Stripe Payment Links（真实支付）
@@ -6418,6 +6762,11 @@ function mrUpdateAccountPill() {
   } else {
     if (nm) nm.textContent = CURRENT_LANG === 'en' ? 'Sign in' : '登录';
     if (av) av.textContent = '👤';
+  }
+  // 同步刷新顶部 credit 徽章（订阅用户显示 ∞，否则拉余额）
+  mrUpdateCreditPill();
+  if (mrAuth.token && !(u && u.active)) {
+    mrRefreshBalance().catch(() => {});
   }
 }
 function mrAccountClick() {

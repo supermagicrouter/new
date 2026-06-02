@@ -1,8 +1,11 @@
 // POST /api/omni — Qwen3.5-Omni 文字转语音（TTS）
 // 模型必须 stream=true，返回 SSE 流。本端点把流消化掉，
 // 把 base64 PCM 拼起来加 WAV 头后返回前端可直接 <audio src=...> 播放。
+// 加按量计费：订阅放行 / 未登录 401 / 否则按 text.length 估 char_count 扣 credits
 
 import { DS_BASE, authHeaders, withCors } from './_lib.js';
+import { authUser } from './_authdb.js';
+import { chargeForCall, refundCall } from './_wallet_guard.js';
 
 export const config = { maxDuration: 60 };
 
@@ -43,24 +46,41 @@ export default withCors(async function handler(req, res) {
     return;
   }
 
-  console.log(`[omni] model=${model} voice=${voice} text(${text.length}字)`);
+  // 鉴权 + 计费守卫（按 text.length 估 char_count）
+  const user = await authUser(req);
+  const charge = await chargeForCall({ user, modelId: model, usage: { char_count: text.length } });
+  if (!charge.ok) {
+    res.status(charge.status).json(charge.payload);
+    return;
+  }
+  const refundOnError = () => refundCall(user && user.id, charge.txnId, charge.costCents);
 
-  const r = await fetch(`${DS_BASE}/compatible-mode/v1/chat/completions`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'user', content: `请用自然语气朗读以下文案：${text}` }],
-      stream: true,
-      stream_options: { include_usage: true },
-      modalities: ['text', 'audio'],
-      audio: { voice, format: 'wav' },
-    }),
-  });
+  console.log(`[omni] model=${model} voice=${voice} text(${text.length}字) charge=${charge.costCents || 0}c`);
+
+  let r;
+  try {
+    r = await fetch(`${DS_BASE}/compatible-mode/v1/chat/completions`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: `请用自然语气朗读以下文案：${text}` }],
+        stream: true,
+        stream_options: { include_usage: true },
+        modalities: ['text', 'audio'],
+        audio: { voice, format: 'wav' },
+      }),
+    });
+  } catch (e) {
+    await refundOnError();
+    res.status(502).json({ error: 'upstream fetch failed: ' + e.message });
+    return;
+  }
 
   if (!r.ok) {
     const errText = await r.text();
     console.error(`[omni] HTTP ${r.status}: ${errText.slice(0, 500)}`);
+    await refundOnError();
     res.status(r.status).json({ error: errText.slice(0, 500), httpStatus: r.status });
     return;
   }
@@ -104,11 +124,13 @@ export default withCors(async function handler(req, res) {
   }
 
   if (dashscopeError) {
+    await refundOnError();
     res.status(400).json({ error: dashscopeError.message || JSON.stringify(dashscopeError), code: dashscopeError.code });
     return;
   }
 
   if (audioChunks.length === 0) {
+    await refundOnError();
     res.status(500).json({ error: 'Omni 没返回任何音频数据', textPreview: textChunks.join('').slice(0, 200) });
     return;
   }
@@ -129,5 +151,6 @@ export default withCors(async function handler(req, res) {
     text: textChunks.join(''),
     duration_seconds: pcmBuffer.length / (24000 * 2),
     usage,
+    charge: charge.costCents ? { credits: charge.costCents, txnId: charge.txnId } : null,
   });
 });

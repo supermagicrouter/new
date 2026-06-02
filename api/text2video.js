@@ -1,10 +1,13 @@
 // POST /api/text2video — 文生视频（异步，只返回 task_id）
+// 按 duration 秒数估算 credits
 // 关键：不同模型画幅参数不同！
 //   - HappyHorse 系列：用 resolution(720P/1080P) + ratio(16:9/9:16/1:1/4:3/3:4)，不认 size
 //   - 万相 Wan 系列：用 size（宽*高，如 1080*1920）
 // 文档：HappyHorse https://help.aliyun.com/zh/model-studio/happyhorse-reference-to-video-api-reference
 //       Wan        https://help.aliyun.com/zh/model-studio/text-to-video-api-reference
 import { DS_BASE, callDashScope, withCors } from './_lib.js';
+import { authUser } from './_authdb.js';
+import { chargeForCall, refundCall } from './_wallet_guard.js';
 
 export const config = { maxDuration: 30 };
 
@@ -21,6 +24,12 @@ export default withCors(async function handler(req, res) {
     return;
   }
   const { model = 'happyhorse-1.0-t2v', prompt, size, ratio, resolution, duration = 5 } = req.body;
+
+  // 鉴权 + 计费守卫
+  const user = await authUser(req);
+  const charge = await chargeForCall({ user, modelId: model, usage: { duration_seconds: Number(duration) || 5 } });
+  if (!charge.ok) { res.status(charge.status).json(charge.payload); return; }
+
   const isHappyHorse = /^happyhorse/i.test(model);
 
   let parameters;
@@ -34,11 +43,16 @@ export default withCors(async function handler(req, res) {
     parameters = { size: s, duration, prompt_extend: true, watermark: false };
   }
 
-  const data = await callDashScope(
-    'text2video',
-    `${DS_BASE}/api/v1/services/aigc/video-generation/video-synthesis`,
-    { model, input: { prompt }, parameters },
-    { 'X-DashScope-Async': 'enable' },
-  );
-  res.json(data);
+  try {
+    const data = await callDashScope(
+      'text2video',
+      `${DS_BASE}/api/v1/services/aigc/video-generation/video-synthesis`,
+      { model, input: { prompt }, parameters },
+      { 'X-DashScope-Async': 'enable' },
+    );
+    res.json({ ...data, charge: charge.costCents ? { credits: charge.costCents, txnId: charge.txnId } : null });
+  } catch (e) {
+    await refundCall(user && user.id, charge.txnId, charge.costCents);
+    res.status(502).json({ error: e.message, code: e.code });
+  }
 });

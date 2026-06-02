@@ -503,6 +503,12 @@ app.post('/api/sub/create',    delegate('./api/sub/create.js'));
 app.get('/api/sub/status',     delegate('./api/sub/status.js'));
 app.post('/api/sub/webhook',   delegate('./api/sub/webhook.js'));
 app.post('/api/plan/validate', delegate('./api/plan/validate.js'));
+// 钱包 + 定价（Phase 1 / Phase 2）
+app.get('/api/wallet/balance',         delegate('./api/wallet/balance.js'));
+app.get('/api/wallet/transactions',    delegate('./api/wallet/transactions.js'));
+app.post('/api/wallet/admin-topup',    delegate('./api/wallet/admin-topup.js'));
+app.get('/api/pricing',                delegate('./api/pricing.js'));
+app.post('/api/pricing',               delegate('./api/pricing.js'));
 
 // ===================== 6. 配置探针 =====================
 app.get('/api/health', (req, res) => {

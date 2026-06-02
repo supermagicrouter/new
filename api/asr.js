@@ -1,4 +1,5 @@
 // POST /api/asr — Paraformer 录音/视频文件语音识别（自动字幕 + 智能裁剪用）
+// 加按量计费：按 paraformer-v2 模型估算，duration_seconds = urls.length × 60（无法预知真实时长，按 60s/URL 兜底）
 // 说明：DashScope Paraformer 录音文件识别是异步接口
 //   1) 提交任务（X-DashScope-Async: enable）→ 拿 task_id
 //   2) 轮询 GET /api/v1/tasks/{task_id} 直到 SUCCEEDED
@@ -9,6 +10,8 @@
 // 输出：{ results: [{ url, sentences: [{ begin, end, text }] }] }  // begin/end 单位毫秒
 
 import { DS_BASE, authHeaders, withCors } from './_lib.js';
+import { authUser } from './_authdb.js';
+import { chargeForCall, refundCall } from './_wallet_guard.js';
 
 export const config = { maxDuration: 300 };
 
@@ -103,6 +106,21 @@ export default withCors(async function handler(req, res) {
     res.status(400).json({ error: 'urls 必填，至少 1 个可公开访问的 URL' });
     return;
   }
-  const results = await transcribe(urls, { languageHints: language });
-  res.json({ results });
+
+  // 鉴权 + 计费守卫（按 URL 数 × 60 秒兜底估算）
+  const user = await authUser(req);
+  const charge = await chargeForCall({
+    user,
+    modelId: ASR_MODEL,
+    usage: { duration_seconds: urls.length * 60 },
+  });
+  if (!charge.ok) { res.status(charge.status).json(charge.payload); return; }
+
+  try {
+    const results = await transcribe(urls, { languageHints: language });
+    res.json({ results, charge: charge.costCents ? { credits: charge.costCents, txnId: charge.txnId } : null });
+  } catch (e) {
+    await refundCall(user && user.id, charge.txnId, charge.costCents);
+    res.status(500).json({ error: e.message, code: e.code });
+  }
 });

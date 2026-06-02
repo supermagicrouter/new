@@ -145,6 +145,13 @@ export const PRICING = {
     verify: 'https://www.alibabacloud.com/help/en/model-studio/qwen-omni',
   },
 
+  // ========== ASR（按秒计费）==========
+  'paraformer-v2': {
+    module: 'asr', label: 'Paraformer V2（录音/视频转写）', unit: 'per_second',
+    cost: { value: 0.0001 }, // 估算：约 $0.006 / 分钟（请核对官方价）
+    verify: 'https://www.alibabacloud.com/help/en/model-studio/paraformer',
+  },
+
   // ========== 海报（OpenAI，按张计费）==========
   'gpt-image-1': {
     module: 'poster', label: 'GPT-Image-1（OpenAI 海报）', unit: 'per_image',

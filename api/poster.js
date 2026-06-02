@@ -1,7 +1,10 @@
-// POST /api/poster — OpenAI gpt-image-1 海报生成
+// POST /api/poster — OpenAI gpt-image-1 / dall-e-3 海报生成
+// 加按量计费：按 n 张估算（OpenAI 海报单价 0.04 USD → 8 折后 3.2 cents/张）
 // 文档：https://platform.openai.com/docs/api-reference/images/create
 
 import { withCors } from './_lib.js';
+import { authUser } from './_authdb.js';
+import { chargeForCall, refundCall } from './_wallet_guard.js';
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_BASE = process.env.OPENAI_BASE || 'https://api.openai.com';
@@ -34,6 +37,12 @@ export default withCors(async function handler(req, res) {
     return;
   }
 
+  // 鉴权 + 计费守卫（按 n 张估算）
+  const user = await authUser(req);
+  const charge = await chargeForCall({ user, modelId: model, usage: { count: Number(n) || 1 } });
+  if (!charge.ok) { res.status(charge.status).json(charge.payload); return; }
+  const refundOnError = () => refundCall(user && user.id, charge.txnId, charge.costCents);
+
   // dall-e-3 用的 size 格式不同，做下兼容
   const sizeMap = {
     '1024x1024': '1024x1024',
@@ -63,19 +72,27 @@ export default withCors(async function handler(req, res) {
 
   console.log(`[poster] model=${model} size=${body.size} prompt(${prompt.length}字)`);
 
-  const r = await fetch(`${OPENAI_BASE}/v1/images/generations`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${OPENAI_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
+  let r;
+  try {
+    r = await fetch(`${OPENAI_BASE}/v1/images/generations`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    await refundOnError();
+    res.status(502).json({ error: 'OpenAI fetch failed: ' + e.message });
+    return;
+  }
 
   const data = await r.json();
   console.log(`[poster] HTTP ${r.status}  response: ${JSON.stringify(data).slice(0, 300)}`);
 
   if (!r.ok) {
+    await refundOnError();
     res.status(r.status).json({
       error: data.error?.message || 'OpenAI 调用失败',
       code: data.error?.code,
@@ -99,5 +116,6 @@ export default withCors(async function handler(req, res) {
     images,
     revised_prompt: data.data?.[0]?.revised_prompt,
     usage: data.usage,
+    charge: charge.costCents ? { credits: charge.costCents, txnId: charge.txnId } : null,
   });
 });
