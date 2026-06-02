@@ -51,6 +51,7 @@ function makeMemoryStore() {
   const emailIdx = new Map();   // email -> id
   const deviceIdx = new Map();  // deviceKey -> id
   const subs = new Map();       // stripe_id -> sub row
+  const walletTxns = new Map(); // txn_id -> { id, user_id, type, delta_cents, model_id, meta, created_at }
   const clone = u => (u ? { ...u, device_ids: [...(u.device_ids || [])] } : null);
   return {
     kind: 'memory',
@@ -60,7 +61,7 @@ function makeMemoryStore() {
     async getUserByDevice(key) { const id = deviceIdx.get(key); return id ? clone(users.get(id)) : null; },
     async createUser({ id, email = null, password_hash = null, deviceKeys = [], maxUsage = FREE_LIMIT }) {
       const now = Date.now();
-      const u = { id, email, password_hash, device_ids: [...deviceKeys], usage: 0, max_usage: maxUsage, plan: 'free', plan_expiry: 0, created_at: now, updated_at: now };
+      const u = { id, email, password_hash, device_ids: [...deviceKeys], usage: 0, max_usage: maxUsage, plan: 'free', plan_expiry: 0, credit_balance: 0, created_at: now, updated_at: now };
       users.set(id, u);
       if (email) emailIdx.set(email, id);
       for (const k of deviceKeys) deviceIdx.set(k, id);
@@ -105,6 +106,47 @@ function makeMemoryStore() {
       }
       return clone(t);
     },
+    // ===== 钱包（按量计费，1 credit = $0.01；后端用整数 cents 存）=====
+    async getBalance(userId) {
+      const u = users.get(userId);
+      return u ? Number(u.credit_balance || 0) : 0;
+    },
+    async creditUser(userId, deltaCents, meta = {}) {
+      const u = users.get(userId);
+      if (!u) return { ok: false, error: 'user not found' };
+      u.credit_balance = Number(u.credit_balance || 0) + Number(deltaCents);
+      u.updated_at = Date.now();
+      const txn = { id: 'tx_' + crypto.randomBytes(8).toString('hex'), user_id: userId, type: meta.type || 'topup', delta_cents: Number(deltaCents), model_id: meta.model_id || null, meta, created_at: Date.now() };
+      walletTxns.set(txn.id, txn);
+      return { ok: true, balance: u.credit_balance, txn };
+    },
+    async debitUser(userId, costCents, meta = {}) {
+      const u = users.get(userId);
+      if (!u) return { ok: false, error: 'user not found' };
+      const cur = Number(u.credit_balance || 0);
+      const cost = Number(costCents);
+      if (cur < cost) return { ok: false, balance: cur, needed: cost, code: 'INSUFFICIENT_BALANCE' };
+      u.credit_balance = cur - cost;
+      u.updated_at = Date.now();
+      const txn = { id: 'tx_' + crypto.randomBytes(8).toString('hex'), user_id: userId, type: meta.type || 'usage', delta_cents: -cost, model_id: meta.model_id || null, meta, created_at: Date.now() };
+      walletTxns.set(txn.id, txn);
+      return { ok: true, balance: u.credit_balance, txn };
+    },
+    async refundUser(userId, refundCents, originalTxnId = null) {
+      const u = users.get(userId);
+      if (!u) return { ok: false };
+      u.credit_balance = Number(u.credit_balance || 0) + Number(refundCents);
+      u.updated_at = Date.now();
+      const txn = { id: 'tx_' + crypto.randomBytes(8).toString('hex'), user_id: userId, type: 'refund', delta_cents: Number(refundCents), model_id: null, meta: { refund_for: originalTxnId }, created_at: Date.now() };
+      walletTxns.set(txn.id, txn);
+      return { ok: true, balance: u.credit_balance, txn };
+    },
+    async getRecentTransactions(userId, limit = 20) {
+      const rows = [];
+      for (const t of walletTxns.values()) if (t.user_id === userId) rows.push(t);
+      rows.sort((a, b) => b.created_at - a.created_at);
+      return rows.slice(0, limit);
+    },
   };
 }
 
@@ -135,6 +177,14 @@ function makePgStore() {
         await sql`CREATE TABLE IF NOT EXISTS subscriptions (
           id TEXT PRIMARY KEY, user_id TEXT NOT NULL, stripe_id TEXT UNIQUE,
           plan TEXT NOT NULL, status TEXT NOT NULL, expiry BIGINT NOT NULL, created_at BIGINT NOT NULL)`;
+        // 钱包：余额 + 流水（按量计费）
+        await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS credit_balance INTEGER DEFAULT 0`;
+        await sql`CREATE TABLE IF NOT EXISTS wallet_transactions (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
+          type TEXT NOT NULL, delta_cents INTEGER NOT NULL,
+          model_id TEXT, meta JSONB DEFAULT '{}'::jsonb,
+          created_at BIGINT NOT NULL)`;
+        await sql`CREATE INDEX IF NOT EXISTS idx_wallet_txn_user ON wallet_transactions(user_id, created_at DESC)`;
       })().catch(e => { _schema = null; throw e; });
       return _schema;
     },
@@ -195,6 +245,48 @@ function makePgStore() {
       }
       return (await sql`SELECT * FROM users WHERE id=${targetId}`)[0];
     },
+    // ===== 钱包（按量计费，原子扣减用 UPDATE...WHERE credit_balance>=cost）=====
+    async getBalance(userId) {
+      const sql = await sqlc();
+      const r = await sql`SELECT credit_balance FROM users WHERE id=${userId}`;
+      return r[0] ? Number(r[0].credit_balance || 0) : 0;
+    },
+    async creditUser(userId, deltaCents, meta = {}) {
+      const sql = await sqlc(); const now = Date.now();
+      const r = await sql`UPDATE users SET credit_balance = credit_balance + ${deltaCents}, updated_at=${now} WHERE id=${userId} RETURNING credit_balance`;
+      if (!r[0]) return { ok: false, error: 'user not found' };
+      const txnId = 'tx_' + crypto.randomBytes(8).toString('hex');
+      await sql`INSERT INTO wallet_transactions (id,user_id,type,delta_cents,model_id,meta,created_at)
+        VALUES (${txnId},${userId},${meta.type || 'topup'},${deltaCents},${meta.model_id || null},${JSON.stringify(meta)}::jsonb,${now})`;
+      return { ok: true, balance: Number(r[0].credit_balance), txn: { id: txnId, type: meta.type || 'topup', delta_cents: Number(deltaCents) } };
+    },
+    async debitUser(userId, costCents, meta = {}) {
+      const sql = await sqlc(); const now = Date.now();
+      const r = await sql`UPDATE users SET credit_balance = credit_balance - ${costCents}, updated_at=${now}
+        WHERE id=${userId} AND credit_balance >= ${costCents} RETURNING credit_balance`;
+      if (!r[0]) {
+        const bal = await this.getBalance(userId);
+        return { ok: false, balance: bal, needed: Number(costCents), code: 'INSUFFICIENT_BALANCE' };
+      }
+      const txnId = 'tx_' + crypto.randomBytes(8).toString('hex');
+      await sql`INSERT INTO wallet_transactions (id,user_id,type,delta_cents,model_id,meta,created_at)
+        VALUES (${txnId},${userId},${meta.type || 'usage'},${-costCents},${meta.model_id || null},${JSON.stringify(meta)}::jsonb,${now})`;
+      return { ok: true, balance: Number(r[0].credit_balance), txn: { id: txnId, type: meta.type || 'usage', delta_cents: -Number(costCents) } };
+    },
+    async refundUser(userId, refundCents, originalTxnId = null) {
+      const sql = await sqlc(); const now = Date.now();
+      const r = await sql`UPDATE users SET credit_balance = credit_balance + ${refundCents}, updated_at=${now} WHERE id=${userId} RETURNING credit_balance`;
+      if (!r[0]) return { ok: false };
+      const txnId = 'tx_' + crypto.randomBytes(8).toString('hex');
+      await sql`INSERT INTO wallet_transactions (id,user_id,type,delta_cents,model_id,meta,created_at)
+        VALUES (${txnId},${userId},'refund',${refundCents},NULL,${JSON.stringify({ refund_for: originalTxnId })}::jsonb,${now})`;
+      return { ok: true, balance: Number(r[0].credit_balance), txn: { id: txnId, type: 'refund', delta_cents: Number(refundCents) } };
+    },
+    async getRecentTransactions(userId, limit = 20) {
+      const sql = await sqlc();
+      const r = await sql`SELECT * FROM wallet_transactions WHERE user_id=${userId} ORDER BY created_at DESC LIMIT ${limit}`;
+      return r;
+    },
   };
 }
 
@@ -217,6 +309,12 @@ export const setPlan = (id, plan, exp) => store().setPlan(id, plan, exp);
 export const upsertSubscription = (s) => store().upsertSubscription(s);
 export const cancelSubscription = (sid) => store().cancelSubscription(sid);
 export const claimPlanInto = (targetId, fromId) => store().claimPlanInto(targetId, fromId);
+// 钱包（按量计费）：1 credit = 1 cent USD
+export const getBalance = (uid) => store().getBalance(uid);
+export const creditUser = (uid, deltaCents, meta) => store().creditUser(uid, deltaCents, meta);
+export const debitUser = (uid, costCents, meta) => store().debitUser(uid, costCents, meta);
+export const refundUser = (uid, refundCents, originalTxnId) => store().refundUser(uid, refundCents, originalTxnId);
+export const getRecentTransactions = (uid, limit) => store().getRecentTransactions(uid, limit);
 
 // ===== 密码哈希（scrypt）=====
 export function hashPassword(pw) {
@@ -277,6 +375,7 @@ export function sanitizeUser(u) {
     id: u.id, email: u.email || null, bound: !!u.email,
     plan: active ? u.plan : 'free', planExpiry: Number(u.plan_expiry) || 0,
     usage: u.usage || 0, maxUsage: u.max_usage || FREE_LIMIT, active: !!active,
+    creditBalance: Number(u.credit_balance || 0), // 钱包余额（cents）
   };
 }
 export async function authUser(req) {
