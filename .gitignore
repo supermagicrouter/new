@@ -1,17 +1,35 @@
-# 依赖
-node_modules/
+# IDE / 编辑器（勿提交）
+.idea/
+.cursor/
+.vscode/
+*.iml
 
-# 密钥 / 环境变量（绝不上传）
+# 日志与环境
+logs/
 .env
-.env.local
-.env.*.local
-*.pem
-*.key
+.env.*
+!.env.example
 
-# Vercel
+# 前端构建产物
+frontend/dist/
+frontend-admin/dist/
+frontend/dist-ssr/
+frontend-admin/dist-ssr/
+
+# 前端依赖
+frontend/node_modules/
+frontend-admin/node_modules/
+
+# 后端构建产物
+backend/**/target/
+
+# 已废弃：不再 vendoring jar 到仓库
+backend/lib-m2/
+
+# 项目顶层依赖与 Vercel 链接
+node_modules/
 .vercel/
 
-# 系统 / 日志
-.DS_Store
-*.log
-npm-debug.log*
+# 项目顶层依赖与 Vercel 链接
+node_modules/
+.vercel/
