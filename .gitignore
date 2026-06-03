@@ -33,3 +33,5 @@ node_modules/
 # 项目顶层依赖与 Vercel 链接
 node_modules/
 .vercel/
+.vercel
+.env*.local
